@@ -1,0 +1,16 @@
+{
+  "name": "blackout-the-last-signal",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node campaign.test.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "1.66.1"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  }
+}

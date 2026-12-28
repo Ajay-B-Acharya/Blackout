@@ -285,7 +285,8 @@ function createGame(data) {
   // A machine crosses the opening street on its way back to its route.
   robots[0].x = 2;
   robots[0].y = 8.91;
-  robots[0].angle = Math.PI-.35;robots[0].sweep=6;
+  robots[0].angle = Math.PI - 0.35;
+  robots[0].sweep = 6;
   if (game.stage === 5) deployGatePatrols();
   thieves = hunters.map(([x, y], i) => ({ x, y, home: { x, y }, id: i, loot: null, cool: 0, walk: 0 }));
   trails = [];
@@ -293,7 +294,7 @@ function createGame(data) {
   nearby = null;
   statusText = '';
   game.heat = 0;
-  if(game.stage===5)game.escape=75;
+  if (game.stage === 5) game.escape = 75;
   updateNavigation();
 }
 const online = (s) => dropout[s.id] > game.stage;
@@ -331,7 +332,10 @@ function decoy() {
   toast('Decoy active  /  Move away');
 }
 function interact() {
-  if(ride){toast('Press F to get out first');return}
+  if (ride) {
+    toast('Press F to get out first');
+    return;
+  }
   if (player.hidden) {
     leaveShelter();
     return;
@@ -418,7 +422,10 @@ function dropLoot(h) {
 }
 function runHunter(h, dt) {
   if (h.id === 7 && game.stage < 3) return;
-  if(ride){follow(h,h.home,.1*dt);return}
+  if (ride) {
+    follow(h, h.home, 0.1 * dt);
+    return;
+  }
   const d = distance(player, h),
     agg = game.stage >= 3;
   h.cool -= dt;
@@ -445,26 +452,30 @@ function runHunter(h, dt) {
     if (d < 0.072) {
       h.loot = ['chip', 'cell', 'decoy'].find((k) => game.bag[k]);
       game.bag[h.loot]--;
-      h.cool = .85;
+      h.cool = 0.85;
       sound('hit');
       toast(itemNames[h.loot] + ' stolen  /  Sprint after the hunter');
     }
   } else follow(h, h.home, 0.073 * dt);
 }
 function patrol(r, dt) {
-  if(r.stun>0){r.stun-=dt;return}
+  if (r.stun > 0) {
+    r.stun -= dt;
+    return;
+  }
   const g = game,
     stage = g.stage,
     p = player,
     d = distance(p, r);
-  const blind = stage >= 2 || (stage===0&&distance(player,start)<.19&&game.taken.length===0&&!ride),
+  const blind =
+      stage >= 2 || (stage === 0 && distance(player, start) < 0.19 && game.taken.length === 0 && !ride),
     canSee =
       !p.hidden &&
       !blind &&
       d < 1.38 &&
       Math.cos(Math.atan2(p.y - r.y, p.x - r.x) - r.angle) > 0.88 &&
       clearWay(r, p);
-  const heard = !p.hidden && d < (ride ? 1.72 : p.running ? .82 : p.moving && !p.duck ? .23 : .106);
+  const heard = !p.hidden && d < (ride ? 1.72 : p.running ? 0.82 : p.moving && !p.duck ? 0.23 : 0.106);
   const trail = stage < 5 && trails.findLast((a) => distance(r, a) < (stage >= 3 ? 1.55 : 1.18));
   const lure = nearest(
     r,
@@ -506,23 +517,31 @@ function patrol(r, dt) {
     }
     r.target = r.way;
   }
-  if(r.sweep>0&&r.alert<=0){
-    r.sweep-=dt;r.angle=Math.PI+Math.cos(g.time*1.15)*.83;
-    if(canSee&&!statusText)statusText='Scanning  '+Math.round(r.lock*100)+'%';
+  if (r.sweep > 0 && r.alert <= 0) {
+    r.sweep -= dt;
+    r.angle = Math.PI + Math.cos(g.time * 1.15) * 0.83;
+    if (canSee && !statusText) statusText = 'Scanning  ' + Math.round(r.lock * 100) + '%';
     return;
   }
   const ox = r.x,
     oy = r.y;
   const speed = (r.alert > 0 ? 0.92 : 0.33) * (stage >= 4 ? 0.53 : 1) * (settings.assist ? 0.7 : 1);
-  if (distance(r, r.target) > 0.025) follow(r, r.target, speed * dt*.145);
+  if (distance(r, r.target) > 0.025) follow(r, r.target, speed * dt * 0.145);
   if (Math.hypot(r.x - ox, r.y - oy) > 0.0001) {
     const delta = Math.atan2(r.y - oy, r.x - ox) - r.angle;
     r.angle += clamp(Math.atan2(Math.sin(delta), Math.cos(delta)), -dt * 3, dt * 3);
   } else r.angle += dt;
   if (r.alert > 0 && !lure && d < 1.7) statusText = 'Machine pursuit';
   else if (canSee && !lure && !statusText) statusText = 'Scanning  ' + Math.round(r.lock * 100) + '%';
-  if (!p.hidden && p.immune <= 0 && d < (ride?.174:.122)) {
-    if(ride&&ride.wear<3){ride.wear++;ride.impact=.65;p.immune=2;sound("hit");toast("Hull damaged");return}
+  if (!p.hidden && p.immune <= 0 && d < (ride ? 0.174 : 0.122)) {
+    if (ride && ride.wear < 3) {
+      ride.wear++;
+      ride.impact = 0.65;
+      p.immune = 2;
+      sound('hit');
+      toast('Hull damaged');
+      return;
+    }
     p.hp--;
     p.immune = 4.1;
     sound('hit');
@@ -541,16 +560,16 @@ function tick(dt) {
     return;
   }
   const held = (a, b) => Number(keys.has(a) || keys.has(b));
-  const x = Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+stick.x;
+  const x = Number(keys.has('KeyD')) - Number(keys.has('KeyA')) + stick.x;
   const y = held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp') + stick.y;
-  travel(dt,x,y);
+  travel(dt, x, y);
   if (p.moving) {
     if (p.running && (p.step -= dt) <= 0) {
       trails.push({ x: p.x, y: p.y, life: 3.3 });
       p.step = 0.075;
     }
     for (const it of items)
-      if (!g.taken.includes(it.id) && distance(it, p) < (ride?.106:.071)) {
+      if (!g.taken.includes(it.id) && distance(it, p) < (ride ? 0.106 : 0.071)) {
         g.taken.push(it.id);
         take(it);
       }

@@ -86,7 +86,7 @@ function sound(type) {
   ac ??= new AudioContext();
   if (ac.state === 'suspended') ac.resume();
   let [f, to, d, v] = {
-    zap: [1580,43,.38,.092],
+    zap: [1580, 43, 0.38, 0.092],
     ui: [480, 230, 0.065, 0.035],
     pick: [780, 1410, 0.16, 0.065],
     lure: [240, 1300, 0.38, 0.06],
@@ -212,9 +212,21 @@ function resume() {
   hud();
 }
 function launch(data) {
-  if(!renderer&&!$('world').getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'})){
-    modal('confirm','Graphics','WebGL 2 unavailable','<p>Open BLACKOUT in Chrome or Edge with graphics acceleration enabled. The Classic edition also runs without WebGL.</p>');
-    return
+  if (
+    !renderer &&
+    !$('world').getContext('webgl2', {
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance',
+    })
+  ) {
+    modal(
+      'confirm',
+      'Graphics',
+      'WebGL 2 unavailable',
+      '<p>Open BLACKOUT in Chrome or Edge with graphics acceleration enabled. The Classic edition also runs without WebGL.</p>',
+    );
+    return;
   }
   createGame(data ? JSON.parse(JSON.stringify(data)) : null);
   if (!data) save();
@@ -235,7 +247,7 @@ function toast(msg) {
   notice = 2.8;
 }
 function modal(id, tag, title, body, closable = true, wide = false) {
-  if(document.pointerLockElement)document.exitPointerLock();
+  if (document.pointerLockElement) document.exitPointerLock();
   state = id;
   clearKeys();
   const el = $('panel');
@@ -286,10 +298,19 @@ function manual(tab = 0) {
         'Move',
         'WASD moves. Drag to look or use ← → to turn. L toggles mouse look. Scroll to zoom. Walk over supplies.',
       ) +
-      info('Shift / C', 'Hold Shift to sprint and leave a trail. C toggles quiet crouching. Space jumps.') +
-      info('F', 'Enter or exit a stopped car. W/S drive or reverse, A/D steer. Space brakes. Engines attract machines.') +
+      info(
+        'Shift / C',
+        'Hold Shift to sprint and leave a trail. C toggles quiet crouching. Space jumps.',
+      ) +
+      info(
+        'F',
+        'Enter or exit a stopped car. W/S drive or reverse, A/D steer. Space brakes. Engines attract machines.',
+      ) +
       info('E', 'Use a shelter, tower, hidden stash or exit gate.') +
-      info('X / Click', 'Face a machine and fire when the teal reticle appears. The EMP consumes 38 energy and stuns it for four seconds.') +
+      info(
+        'X / Click',
+        'Face a machine and fire when the teal reticle appears. The EMP consumes 38 energy and stuns it for four seconds.',
+      ) +
       info('Q', 'Drop a decoy to draw nearby machines away for six seconds.') +
       info('Esc', 'Pause or close a panel.') +
       '<p class="keyline">On touchscreens use the stick and drag the view. Run brakes in a car.</p>',
@@ -499,8 +520,8 @@ function hud() {
     t = towers[g.stage],
     p = player;
   const zone = centers.indexOf(nearest(player, centers));
-  $('reticle').hidden=!!ride||p.hidden||!targetBot();
-  $('reticle').classList.toggle('empty',p.energy<38);
+  $('reticle').hidden = !!ride || p.hidden || !targetBot();
+  $('reticle').classList.toggle('empty', p.energy < 38);
   const name = objective.name || itemNames[objective.kind];
   const task = t
     ? objective === t
@@ -529,11 +550,21 @@ function hud() {
     'Armor ' +
       p.hp +
       ' / 3 &nbsp; ' +
-      (ride ? Math.round(Math.abs(ride.speed)*BLOCK*3.6)+' km/h' : p.duck?'Crouch':p.hidden ? 'Hidden' : p.running ? 'Sprint' : p.moving ? 'Walk' : 'Still') +
+      (ride
+        ? Math.round(Math.abs(ride.speed) * BLOCK * 3.6) + ' km/h'
+        : p.duck
+          ? 'Crouch'
+          : p.hidden
+            ? 'Hidden'
+            : p.running
+              ? 'Sprint'
+              : p.moving
+                ? 'Walk'
+                : 'Still') +
       '<div class="bar"><i style="width:' +
       (p.hp / 3) * 100 +
       '%"></i></div><div class="bar"><i style="width:' +
-      Math.round(ride?(4-ride.wear)*25:p.energy) +
+      Math.round(ride ? (4 - ride.wear) * 25 : p.energy) +
       '%"></i></div>',
   );
   setText(
@@ -564,9 +595,10 @@ function hud() {
             ? 'Recover ' + itemNames[nearby.kind]
             : 'Tune signal';
   }
-  if(ride)message='';
-  if(ride&&Math.abs(ride.speed)>.14)setText('prompt',nearby?'Brake and exit to interact':'');
-  else if(ride||(!message&&!p.hidden&&closeCar()))setText('prompt','<kbd>F</kbd> '+(ride?'Exit vehicle':'Drive vehicle'));
+  if (ride) message = '';
+  if (ride && Math.abs(ride.speed) > 0.14) setText('prompt', nearby ? 'Brake and exit to interact' : '');
+  else if (ride || (!message && !p.hidden && closeCar()))
+    setText('prompt', '<kbd>F</kbd> ' + (ride ? 'Exit vehicle' : 'Drive vehicle'));
   else setText('prompt', message ? (message.includes('offline') ? '' : '<kbd>E</kbd> ') + message : '');
   setText(
     'alert',
@@ -688,15 +720,18 @@ addEventListener('keydown', (e) => {
     keys.add(k);
     e.preventDefault();
     if (!e.repeat) {
-      if(k==='KeyL'){
-        if(document.pointerLockElement)document.exitPointerLock();
-        else if($('world').requestPointerLock)$('world').requestPointerLock()?.catch(()=>toast('Use drag to look around'));
-        else toast('Use drag to look around')
+      if (k === 'KeyL') {
+        if (document.pointerLockElement) document.exitPointerLock();
+        else if ($('world').requestPointerLock)
+          $('world')
+            .requestPointerLock()
+            ?.catch(() => toast('Use drag to look around'));
+        else toast('Use drag to look around');
       }
-      if(k==='KeyF')vehicleKey();
-      if(k==='Space')jump();
-      if(k==='KeyX')pulse();
-      if(k==='KeyC'&&!ride)player.duck=!player.duck;
+      if (k === 'KeyF') vehicleKey();
+      if (k === 'Space') jump();
+      if (k === 'KeyX') pulse();
+      if (k === 'KeyC' && !ride) player.duck = !player.duck;
       if (k === 'KeyE') interact();
       if (k === 'KeyQ') decoy();
       if (k === 'KeyP') pause();
@@ -750,7 +785,7 @@ for (const b of $('touchKeys').children) {
     b.setPointerCapture(e.pointerId);
     const k = b.dataset.key;
     if (k === 'KeyE') interact();
-    else if(k==='KeyF')vehicleKey();
+    else if (k === 'KeyF') vehicleKey();
     else if (k === 'KeyQ') decoy();
     else keys.add(k);
   };
@@ -763,7 +798,7 @@ function animate(now) {
   if (!$('home').hidden) {
     if (!settings.reduced || $('weather').width !== innerWidth) weather();
   } else if (state === 'play') {
-    for(let step=dt;step>0&&state==='play';step-=1/60)tick(Math.min(step,1/60));
+    for (let step = dt; step > 0 && state === 'play'; step -= 1 / 60) tick(Math.min(step, 1 / 60));
     if ((notice -= dt) <= 0 && $('toast').textContent) $('toast').textContent = '';
     drawCity(dt);
     hud();

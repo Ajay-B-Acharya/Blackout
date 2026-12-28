@@ -17,7 +17,6 @@
   src: url(assets/ibm-plex-mono-500.woff2);
 }
 :root {
-
   --orange: #ff692f;
   --teal: #5ff5dc;
   --ice: #eff3ee;
@@ -67,8 +66,7 @@ canvas:not(#wordmark) {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(0deg, #02090eda, transparent 18%),
-    linear-gradient(90deg, #010b11a6, transparent 60%);
+    linear-gradient(0deg, #02090eda, transparent 18%), linear-gradient(90deg, #010b11a6, transparent 60%);
 }
 .flare {
   position: absolute;
@@ -799,37 +797,151 @@ kbd {
   transition: none !important;
 }
 
-#world {cursor:grab}
-#world:active {cursor:grabbing}
-#app #radar {position:absolute;inset:auto 20px auto auto;top:88px;width:clamp(105px,13vw,180px);height:auto;}
-#locate {top:72px;right:33px}
-#bearing {position:absolute;transform:translate(-50%,-100%);text-align:center;font:12px Plex,monospace;text-transform:uppercase;white-space:nowrap;color:#ffad65;filter:drop-shadow(0 2px 6px #0007)}
-#bearing span {display:inline-block;padding:6px 10px;background:#08141bea;border-bottom:2px solid var(--orange)}
-#bearing i{display:block;margin:6px auto;width:11px;height:11px;border-right:3px solid #ff7438;border-bottom:3px solid #ff7438;transform:rotate(45deg)}
-@media(max-width:700px),(pointer:coarse){
-  #app #radar{width:100px;right:8px;top:70px}
-  #locate{top:54px;right:18px}
-  #touchKeys{gap:5px}
-  #touchKeys button,#touchKeys button:last-child{width:44px;height:44px}
-  #bearing{font-size:10px}
+#world {
+  cursor: grab;
+}
+#world:active {
+  cursor: grabbing;
+}
+#app #radar {
+  position: absolute;
+  inset: auto 20px auto auto;
+  top: 88px;
+  width: clamp(105px, 13vw, 180px);
+  height: auto;
+}
+#locate {
+  top: 72px;
+  right: 33px;
+}
+#bearing {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  text-align: center;
+  font:
+    12px Plex,
+    monospace;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #ffad65;
+  filter: drop-shadow(0 2px 6px #0007);
+}
+#bearing span {
+  display: inline-block;
+  padding: 6px 10px;
+  background: #08141bea;
+  border-bottom: 2px solid var(--orange);
+}
+#bearing i {
+  display: block;
+  margin: 6px auto;
+  width: 11px;
+  height: 11px;
+  border-right: 3px solid #ff7438;
+  border-bottom: 3px solid #ff7438;
+  transform: rotate(45deg);
+}
+@media (max-width: 700px), (pointer: coarse) {
+  #app #radar {
+    width: 100px;
+    right: 8px;
+    top: 70px;
+  }
+  #locate {
+    top: 54px;
+    right: 18px;
+  }
+  #touchKeys {
+    gap: 5px;
+  }
+  #touchKeys button,
+  #touchKeys button:last-child {
+    width: 44px;
+    height: 44px;
+  }
+  #bearing {
+    font-size: 10px;
+  }
 }
 
-#reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font:11px Plex,monospace;color:#77ffe1;text-shadow:0 1px 3px #010809}
-#reticle b {display:block;margin:auto;width:24px;height:24px;border:2px solid #60ffdf;box-shadow:0 0 3px #122c35,inset 0 0 3px #122c35;border-radius:50%;background:radial-gradient(#72ffe8 12%,transparent 16%)}
-#reticle span {position:absolute;top:30px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#07171bd9;padding:3px 7px}
-#play:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 47%,transparent 48%,#020c1724 75%,#02091370 110%);z-index:-1}
-#play{isolation:isolate}
-@media(min-width:701px) and (min-height:541px){#prompt{bottom:11%;padding:8px 12px}#toast{bottom:3%}}
-
-
-#reticle.empty{opacity:.49;filter:grayscale(1)}
-@media (pointer:coarse),(max-width:700px){
-  #prompt{bottom:27%}
-  #toast{bottom:21%;padding:5px 8px}
-  #touchKeys{right:8px}
+#reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  font:
+    11px Plex,
+    monospace;
+  color: #77ffe1;
+  text-shadow: 0 1px 3px #010809;
 }
-@media(max-width:340px){
-  #touchKeys button,#touchKeys button:last-child{width:38px;height:38px;font-size:13px}
-  #stick{left:11px}
+#reticle b {
+  display: block;
+  margin: auto;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #60ffdf;
+  box-shadow:
+    0 0 3px #122c35,
+    inset 0 0 3px #122c35;
+  border-radius: 50%;
+  background: radial-gradient(#72ffe8 12%, transparent 16%);
+}
+#reticle span {
+  position: absolute;
+  top: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #07171bd9;
+  padding: 3px 7px;
+}
+#play:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 47%, transparent 48%, #020c1724 75%, #02091370 110%);
+  z-index: -1;
+}
+#play {
+  isolation: isolate;
+}
+@media (min-width: 701px) and (min-height: 541px) {
+  #prompt {
+    bottom: 11%;
+    padding: 8px 12px;
+  }
+  #toast {
+    bottom: 3%;
+  }
 }
 
+#reticle.empty {
+  opacity: 0.49;
+  filter: grayscale(1);
+}
+@media (pointer: coarse), (max-width: 700px) {
+  #prompt {
+    bottom: 27%;
+  }
+  #toast {
+    bottom: 21%;
+    padding: 5px 8px;
+  }
+  #touchKeys {
+    right: 8px;
+  }
+}
+@media (max-width: 340px) {
+  #touchKeys button,
+  #touchKeys button:last-child {
+    width: 38px;
+    height: 38px;
+    font-size: 13px;
+  }
+  #stick {
+    left: 11px;
+  }
+}

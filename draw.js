@@ -26,8 +26,7 @@ const pieces = [],
 const cube = new T.BoxGeometry(),
   ball = new T.SphereGeometry(1, 12, 9),
   cyl = new T.CylinderGeometry(1, 1, 1, 12);
-const paint = new T.MeshLambertMaterial({ vertexColors: true }),
-  lit = new T.MeshBasicMaterial({ vertexColors: true });
+const lit = emitMaterial(true);
 const moveTo = (obj, x, y, z) => {
   obj.position.set(x, y, z);
   return obj;
@@ -65,7 +64,8 @@ function bar(p, col, a, b, width, depth = width) {
   return mesh;
 }
 // Bake rigid parts into two draw calls, retaining separate pivots for joints.
-function bake(p) {
+function bake(p, kind = 'cement') {
+  if (batching) return p;
   for (const bright of [false, true]) {
     const parts = p.children.filter(
       (m) =>
@@ -77,17 +77,19 @@ function bake(p) {
         !!m.material.isMeshBasicMaterial === bright,
     );
     if (!parts.length) continue;
-    const geos = parts.map((m) => {
+    const occlusion = bright ? null : contactBake(parts);
+    const geos = parts.map((m, k) => {
       m.updateMatrix();
       const geo = m.geometry.clone().applyMatrix4(m.matrix);
       const col = new Float32Array(geo.attributes.position.count * 3);
-      for (let i = 0; i < col.length; i += 3) m.material.color.toArray(col, i);
+      const tint = m.material.color.clone().multiplyScalar(occlusion ? occlusion[k] : 1);
+      for (let i = 0; i < col.length; i += 3) tint.toArray(col, i);
       geo.setAttribute('color', new T.Float32BufferAttribute(col, 3));
       return geo;
     });
     p.remove(...parts);
     const merged = T.mergeGeometries(geos);
-    p.add(new T.Mesh(merged, bright ? lit : paint));
+    p.add(new T.Mesh(merged, bright ? lit : coating(kind)));
     geos.forEach((g) => g.dispose());
   }
   return p;
@@ -202,6 +204,8 @@ function roadTexture() {
       }
       c.rotate(PI / 2);
     }
+    c.resetTransform();
+    damageRoad(c, r);
     const img = c.getImageData(0, 0, w, h),
       d = img.data;
     for (let i = 0; i < d.length; i += 4) {
@@ -210,44 +214,6 @@ function roadTexture() {
     }
     c.putImageData(img, 0, 0);
   });
-}
-function makePavement() {
-  const shader = T.Reflector.ReflectorShader;
-  const ground = new T.Reflector(new T.PlaneGeometry(864, 864), {
-    textureWidth: 640,
-    textureHeight: 360,
-    multisample: 0,
-    clipBias: 0.002,
-    shader: {
-      ...shader,
-      uniforms: { ...shader.uniforms, asphalt: { value: null }, night: { value: 0 } },
-      vertexShader: shader.vertexShader
-        .replace('void main()', 'varying vec2 world; void main()')
-        .replace('vUv =', 'world = position.xy; vUv ='),
-      fragmentShader: `uniform sampler2D asphalt,tDiffuse;uniform float night;
-   varying vec4 vUv;varying vec2 world;
-   void main(){
-    vec2 uv=world/36.+.5;
-    vec3 road=texture2D(asphalt,uv).rgb;
-    float rough=clamp(texture2D(asphalt,uv*1.31).b-.088,-.05,.055);
-    float sheen=sin(uv.y*46.+sin(uv.x*62.))*sin(uv.x*25.+uv.y*13.);
-    vec2 reflectUV=vUv.xy/vUv.w;
-    reflectUV+=vec2(rough*.052,rough*.29+.003*sheen);
-    vec3 reflected=texture2D(tDiffuse,reflectUV).rgb;
-    float weight=clamp(.255+rough*1.4+.108*sheen,.095,.55);
-    vec3 base=mix(road*(.63-night*.5),reflected,weight);
-    base+=vec3(.0,.007,.012)*(1.-night);
-    gl_FragColor=vec4(base,1.);
-    #include <colorspace_fragment>
-   }`,
-    },
-  });
-  ground.rotation.x = -PI / 2;
-  scene.add(ground);
-  asphalt = ground.material.uniforms;
-  const tex = roadTexture();
-  tex.wrapS = tex.wrapT = T.RepeatWrapping;
-  asphalt.asphalt.value = tex;
 }
 function facade(n) {
   const r = seeded(156 + n);
@@ -288,7 +254,7 @@ function facade(n) {
     }
   });
   tex.wrapS = tex.wrapT = T.RepeatWrapping;
-  return new T.MeshLambertMaterial({ map: tex });
+  return coating('cement', tex);
 }
 const signs = ['TRANSIT', 'OPTICAL', 'FOUNDRY', 'POWER', 'NEXUS'];
 function buildings() {
@@ -323,7 +289,9 @@ function buildings() {
       c.fill();
     }
   });
-  const shutter = new T.MeshLambertMaterial({ map: shutterTex });
+  const shutter = coating('steel', shutterTex);
+  const baseFinish = coating('cement', surfaceSet('cement').map);
+  baseFinish.color.set('#263843');
   const panel = signs.map((s, i) => makeSign(s, '#dbba84', 6, 'SECTOR   /   0' + (i + 1)));
   for (const b of blocks) {
     const root = position(group(scene), b);
@@ -334,7 +302,7 @@ function buildings() {
       h = b.h * 0.223,
       ruin = h < 9;
     box(root, '#485660', 0, 0.07, 0, w + 2.2, 0.18, l + 2.2);
-    box(root, '#24313a', 0, 2.2, 0, w, 4.3, l);
+    shape(root, cube.clone(), baseFinish, 0, 2.2, 0, w, 4.3, l);
     if (!ruin) {
       const wall = cube.clone(),
         uv = wall.attributes.uv;
@@ -407,6 +375,8 @@ function buildings() {
         bar(root, '#1c2a33', [x, ht + 3, z], [x + r(), ht + 4.7, z + r()], 0.056);
       }
     }
+    blockDetails(root, b, h, w, l, ruin);
+    collectStatic(root, b);
     bake(root);
   }
 }
@@ -452,7 +422,7 @@ function streetFurniture() {
         box(a, '#364c57', 0, 1.2, -1.32, 1.6, 2.4, 0.78);
         for (let k = -2; k < 3; k++) box(a, '#18222b', 0, 1.62 + k * 0.108, -0.915, 1.21, 0.06, 0.025);
       }
-      bake(a);
+      collectStatic(a, null);
     }
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(cable, 3));
@@ -466,7 +436,7 @@ function streetFurniture() {
       box(wall, '#54606b', k * 10, 2, 187, 0.4, 4, 0.69);
       box(wall, '!#ff552c', k * 10, 3.89, 187, 0.41, 0.19, 0.71);
     }
-    bake(wall);
+    collectStatic(wall, null);
   }
 }
 function character(hostile = false) {
@@ -481,7 +451,8 @@ function character(hostile = false) {
     metal = '#44515b';
   const arms = [],
     legs = [];
-  stain(root, 0, 0, 1.65, 1.04);
+  const contact = stain(scene, 0, 0, 1.65, 1.04);
+  root.userData.ground = contact;
   oval(hips, dark, 0, 0.013, 0, 0.216, 0.2, 0.153);
   oval(chest, coat, 0, 0.38, 0, 0.272, 0.375, 0.18);
   oval(chest, accent, 0, 0.524, 0, 0.32, 0.148, 0.21);
@@ -540,7 +511,7 @@ function character(hostile = false) {
     tube(knee, ink, 0, -0.277, 0, 0.106, 0.12);
     box(knee, ink, 0, -0.407, -0.066, 0.187, 0.156, 0.332);
     box(knee, metal, 0, -0.447, -0.06, 0.193, 0.06, 0.347);
-    for (const part of [arm, elbow, leg, knee]) bake(part);
+    for (const part of [arm, elbow, leg, knee]) bake(part, 'cloth');
   }
   box(chest, ink, 0, 0.347, 0.242, 0.346, 0.426, 0.183);
   box(chest, metal, 0, 0.437, 0.339, 0.303, 0.176, 0.042);
@@ -549,11 +520,14 @@ function character(hostile = false) {
   box(chest, metal, 0, 0.218, 0.341, 0.254, 0.09, 0.037);
   box(chest, ink, -0.118, 0.598, 0.27, 0.032, 0.296, 0.032);
   glow(chest, 0, 0.422, 0.39, '#00ebff', 0.36, 0.47);
-  for (const part of [head, chest, cape, hips]) bake(part);
+  for (const part of [head, chest, cape, hips]) bake(part, 'cloth');
   return {
     root,
     step(p, dt) {
       position(root, p, p.alt || 0);
+      position(contact, p, 0.024);
+      contact.material.opacity = 0.89 / (1 + (p.alt || 0));
+      contact.visible = root.visible;
       const striding = hostile ? this.last !== p.walk : p.moving;
       if (hostile && this.x !== undefined && striding) p.face = Math.atan2(p.y - this.y, p.x - this.x);
       this.x = p.x;
@@ -583,7 +557,7 @@ function character(hostile = false) {
     },
   };
 }
-function mech() {
+function mech(i) {
   const root = group(scene),
     hull = group(root, 0, 8, 0);
   const dark = '#101c26',
@@ -601,7 +575,8 @@ function mech() {
   glow(hull, 0, 0.04, -2.48, '#ff3615', 13, 0.87, 0.04);
   const legs = [];
   for (let s of [-1, 1]) {
-    const armor = box(hull, iron, s * 3.19, 0.22, 0, 2.14, 2, 4.6);
+    mechDetails(hull, s, i);
+    const armor = fairing(hull, iron, s * 3.19, 0.22, 0, 2.14, 2, 4.6);
     armor.rotation.z = -s * 0.27;
     box(hull, steel, s * 3.36, 1.17, 0, 1.93, 0.19, 4.63).rotation.z = -s * 0.27;
     box(hull, dark, s * 3.61, 0.05, -2.26, 1.33, 0.79, 0.24);
@@ -630,16 +605,22 @@ function mech() {
     bar(hip, dark, [0, 0.25, 0], [s * 0.7, -3.05, -0.86], 1.21, 1.45);
     bar(hip, iron, [s * 0.51, -0.32, 0], [s * 1.05, -2.66, -0.76], 0.92, 1.5);
     bar(hip, steel, [0, 0, 0.82], [s * 0.75, -3, 0.32], 0.27);
+    for (const t of [-1, 1]) {
+      tube(joint, steel, t * 0.88, 0, 0, 0.54, 0.19).rotation.z = PI / 2;
+      bar(hip, steel, [s * 0.33, 0, -0.74], [s * 0.9, -2.77, -1.4], 0.17);
+      box(joint, dark, t * 0.49, -3.6, -0.55, 0.34, 0.55, 0.54);
+    }
     tube(joint, iron, 0, 0, 0, 0.75, 1.8).rotation.z = PI / 2;
     box(joint, rust, 0, 0, -0.76, 1.36, 0.23, 0.123);
     bar(joint, dark, [0, 0, 0], [0, -3.7, 0.93], 0.76);
     for (const j of [-1, 1]) bar(joint, steel, [j * 0.44, 0, 0], [j * 0.44, -3.52, 0.88], 0.157);
     box(joint, iron, 0, -2.42, 0.65, 1.09, 1.63, 1.31).rotation.x = -0.23;
     box(joint, dark, 0, -3.59, 0.61, 1.55, 0.77, 2.48);
-    legs.push({ hip, joint, claw, s });
-    for (const part of [claw, hip, joint]) bake(part);
+    const footprint = stain(root, s * 2.52, 0, 3.6, 4.66, null, 0.87);
+    legs.push({ hip, joint, claw, s, footprint });
+    for (const part of [claw, hip, joint]) bake(part, 'steel');
   }
-  bake(hull);
+  bake(hull, 'steel');
   const sparks = glow(hull, 0, 0.9, 0, '#4cffff', 15, 1);
   const beam = shape(
     root,
@@ -689,10 +670,13 @@ function mech() {
       sparks.material.opacity = 0.73 + 0.27 * Math.sin(worldTime * 40);
       hull.rotation.x = o.stun > 0 ? -0.29 : 0;
       beam.visible = sector.visible = game.stage < 2 && !(o.stun > 0);
-      for (const { hip, joint, claw, s } of legs) {
+      for (const { hip, joint, claw, s, footprint } of legs) {
         hip.rotation.x = stride * s * 0.31;
         joint.rotation.x = -s * stride * 0.22;
-        hip.position.y = 6.85 + Math.max(0, s * Math.cos(o.walk * 0.596)) * 0.68;
+        const lift = o.walk ? Math.max(0, s * Math.cos(o.walk * 0.596)) * 0.66 : 0;
+        hip.position.y = 6.96 + lift - 0.86 * Math.sin(hip.rotation.x);
+        footprint.position.z = -stride * s * 1.39;
+        footprint.material.opacity = 0.84 - lift;
         claw.rotation.x = -s * stride * 0.22;
       }
     },
@@ -705,15 +689,17 @@ function automobile(i) {
   const shell = ['#d76a24', '#637b80', '#a0a7a6', '#9a3824'][i % 4],
     rubber = '#10141b',
     chrome = '#879299',
-    glass = '#132936';
+    glass = coating('glass', surfaceSet('glass').map);
+  glass.color.set('#1d3748');
   stain(root, 0, 0, 3.3, 6.15);
   box(body, rubber, 0, 0.45, 0, 2.01, 0.3, 4.62);
-  box(body, shell, 0, 0.765, 0, 2.14, 0.47, 4.67);
+  carDetails(body, i, shell);
+  fairing(body, shell, 0, 0.765, 0, 2.14, 0.47, 4.67);
   box(body, shell, 0, 1.003, -1.37, 2.08, 0.13, 1.77).rotation.x = -0.059;
   box(body, glass, 0, 1.227, 0.264, 1.898, 0.618, 2.07);
   box(body, glass, 0, 1.266, -0.786, 1.908, 0.79, 0.19).rotation.x = 0.873;
   box(body, glass, 0, 1.259, 1.33, 1.917, 0.81, 0.19).rotation.x = -0.96;
-  box(body, shell, 0, 1.562, 0.25, 1.955, 0.122, 1.687);
+  fairing(body, shell, 0, 1.562, 0.25, 1.955, 0.122, 1.687);
   box(body, rubber, 0, 1.118, 2.069, 2.157, 0.068, 0.286);
   for (let j = -1; j < 2; j++) box(body, chrome, j * 0.793, 1.031, 2.068, 0.056, 0.173, 0.112);
   for (let j = 0; j < 6; j++)
@@ -742,10 +728,11 @@ function automobile(i) {
       tube(hub, rubber, 0, 0, 0, 0.207, 0.307).rotation.z = PI / 2;
       for (let j = 0; j < 5; j++)
         box(hub, chrome, s * 0.165, 0, 0, 0.035, 0.437, 0.04).rotation.x = (j * PI) / 5;
-      tires.push(bake(hub));
+      stain(root, s * 1.014, z, 0.84, 1.37, null, 0.94);
+      tires.push(bake(hub, 'steel'));
     }
   }
-  bake(body);
+  bake(body, 'paint');
   return {
     root,
     step(car) {
@@ -766,6 +753,7 @@ function landmark(o, n, type) {
     litGroup = group(root);
   const color = type === 'tower' ? '#ff5924' : '#48fede';
   if (type === 'tower') {
+    towerDetails(root, n);
     for (const s of [-1, 1])
       for (const t of [-1, 1]) {
         bar(root, shell, [s * 2, 0, t * 2], [s * 0.34, 29, t * 0.34], 0.31);
@@ -795,6 +783,7 @@ function landmark(o, n, type) {
     }
   } else {
     const w = type === 'gate' ? 10 : 4.5;
+    shelterDetails(root, w);
     for (const s of [-1, 1]) {
       box(root, shell, s * w * 0.5, 1.83, 0, 0.72, 3.66, 1.13);
       for (const d of [-1, 1])
@@ -826,6 +815,8 @@ function landmark(o, n, type) {
     2.65,
   );
   ring.rotation.x = PI / 2;
+  bake(root, 'steel');
+  bake(litGroup);
   landmarks.push({ root, litGroup, o, n, type });
 }
 function pickup() {
@@ -864,40 +855,15 @@ function pickup() {
     },
   };
 }
-function makeSky() {
-  const map = texture(2048, 512, (c, w, h) => {
-    const grad = c.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, '#172e47');
-    grad.addColorStop(0.31, '#53788e');
-    grad.addColorStop(0.47, '#c8dce3');
-    grad.addColorStop(0.52, '#8aaab9');
-    grad.addColorStop(1, '#151b24');
-    c.fillStyle = grad;
-    c.fillRect(0, 0, w, h);
-    const r = seeded(71);
-    for (let i = 0; i < 560; i++) {
-      const x = r() * w,
-        y = 100 + r() * 134;
-      const cloud = c.createRadialGradient(x, y, 0, x, y, 20 + r() * 98);
-      cloud.addColorStop(0, r() < 0.44 ? '#e2f1fd21' : '#0e253716');
-      cloud.addColorStop(1, '#7a909700');
-      c.fillStyle = cloud;
-      c.fillRect(x - 120, y - 120, 240, 240);
-    }
-  });
-  sky = new T.Mesh(
-    new T.SphereGeometry(375, 36, 26),
-    new T.MeshBasicMaterial({ map, side: T.DoubleSide, fog: false }),
-  );
-  scene.add(sky);
-}
 function initWorld() {
+  heightFog();
   renderer = new T.WebGLRenderer({
     canvas: $('world'),
     antialias: true,
     alpha: false,
     powerPreference: 'high-performance',
   });
+  film();
   scene = new T.Scene();
   camera = new T.PerspectiveCamera(60, 1, 0.075, 440);
   scene.fog = new T.FogExp2('#93b0c0', 0.0139);
@@ -906,32 +872,22 @@ function initWorld() {
   pool = at(scene, new T.PointLight(0xdaf3ff, 10, 16, 1.45));
   makeSky();
   makePavement();
+  batching = true;
   buildings();
   streetFurniture();
+  batching = false;
+  finalizeStatic();
   towers.forEach((o, n) => landmark(o, n, 'tower'));
   safe.forEach((o, n) => landmark(o, n, 'safe'));
   landmark(gate, 0, 'gate');
+  for (const k of ['cloth', 'steel', 'paint']) rimMaterial(coating(k));
   hero = character();
   for (let i = 0; i < 8; i++) runners.push(character(true));
   for (let i = 0; i < parked.length; i++) fleet.push(automobile(i));
-  for (let i = 0; i < 22; i++) bots.push(mech());
-  const r = seeded(19),
-    lines = [];
-  for (let i = 0; i < 1450; i++) {
-    const x = r() * 42 - 21,
-      y = r() * 24 - 12,
-      z = r() * 42 - 21;
-    lines.push(x, y, z, x - 0.067, y + 0.46, z + 0.03);
-  }
-  const geo = new T.BufferGeometry();
-  geo.setAttribute('position', new T.Float32BufferAttribute(lines, 3));
-  rain = at(
-    scene,
-    new T.LineSegments(
-      geo,
-      new T.LineBasicMaterial({ color: '#d4f7ff', transparent: true, opacity: 0.25, depthWrite: false }),
-    ),
-  );
+  for (let i = 0; i < 22; i++) bots.push(mech(i));
+  initShadows();
+  rain = weatherPool();
+  renderer.info.autoReset = false;
 }
 function cameraRig(dt) {
   const a = heading,
@@ -1042,24 +998,31 @@ function updateMarkers() {
   c.stroke();
 }
 function drawCity(dt) {
+  if (!innerWidth || !innerHeight) return;
   if (!renderer) initWorld();
   worldTime += dt;
-  const res = Math.min(devicePixelRatio, 1.5, 1680 / innerWidth, 1050 / innerHeight);
+  const res = resolution();
   const w = Math.floor(innerWidth * res),
     h = Math.floor(innerHeight * res);
   if (renderer.domElement.width !== w || renderer.domElement.height !== h) renderer.setSize(w, h, false);
   camera.aspect = innerWidth / innerHeight;
   cameraRig(dt);
+  if (shot) frameShot();
+  visibility();
+  updateShadows();
   const night = game.stage >= 2;
+  renderer.toneMappingExposure = night ? 1.26 : 1.02;
   scene.fog.color.set(night ? '#0b1b31' : '#91bbcd');
   scene.fog.density = night ? 0.023 : 0.0159;
   sky.material.color.set(night ? '#263c5a' : '#ffffff');
-  ambient.intensity = night ? 0.48 : 1.51;
-  sun.intensity = night ? 0.19 : 2.04;
+  scene.environmentIntensity = night ? 0.105 : 0.65;
+  ambient.intensity = night ? 0.52 : scene.environment ? 1.14 : 1.58;
+  sun.intensity = night ? 0.26 : 1.83;
   pool.intensity = night ? 39 : 7;
-  asphalt.night.value = night ? 1 : 0;
+
   for (const l of powerLights) l.visible = !night;
-  for (const m of pieces) m.visible = m.position.distanceToSquared(camera.position) < 16500;
+  for (const m of pieces)
+    m.visible = m.position.distanceToSquared(camera.position) < (m.userData.contact ? 1800 : 16500);
   for (const m of landmarks) {
     m.root.visible = distance(player, m.o) < 4.2;
     m.litGroup.visible =
@@ -1069,6 +1032,13 @@ function drawCity(dt) {
           ? game.stage === 5
           : m.n >= game.stage;
   }
+  if (shot?.kind === 'link') {
+    const stage = shot.elapsed / shot.duration;
+    landmarks.find((m) => m.o === shot.subject).litGroup.visible =
+      stage < 0.32 || (stage > 0.38 && stage < 0.43);
+  }
+  luminous();
+  rimSources(night);
   hero.step(player, dt);
   for (const [models, actors, limit] of [
     [bots, robots, 3.7],
@@ -1079,6 +1049,7 @@ function drawCity(dt) {
       const o = actors[i];
       m.root.visible =
         !!o && distance(player, o) < limit && !(actors === thieves && i === 7 && game.stage < 3);
+      if (m.root.userData.ground) m.root.userData.ground.visible = m.root.visible;
       if (m.root.visible) m.step(o, dt);
     });
   }
@@ -1102,10 +1073,12 @@ function drawCity(dt) {
     s.scale.setScalar(lure ? 4 + Math.sin(worldTime * 8) : 1.4);
     s.material.opacity = lure ? 0.9 : o.life * 0.36;
   });
-  rain.visible = !settings.reduced;
-  rain.position.copy(camera.position);
-  rain.position.y += 6 - ((worldTime * 12) % 10);
-  if (!arc) arc = box(scene, '!#77fff7', 0, 0, 0, 1, 1, 1);
+  rain(dt);
+  if (!arc) {
+    const discharge = emitMaterial(false);
+    discharge.emissive.set('#77fff7');
+    arc = box(scene, discharge, 0, 0, 0, 1, 1, 1);
+  }
   arc.visible = !!firing;
   if (firing) {
     const a = v3(
@@ -1118,6 +1091,7 @@ function drawCity(dt) {
     arc.scale.set(firing.ttl * 0.119, a.distanceTo(b), firing.ttl * 0.119);
     arc.quaternion.setFromUnitVectors(v3(0, 1, 0), b.sub(a).normalize());
   }
-  renderer.render(scene, camera);
+  renderer.info.reset();
+  renderWorld(w, h, night);
   updateMarkers();
 }

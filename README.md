@@ -2,6 +2,21 @@
 
 Open **BLACKOUT.html** in a WebGL 2 browser such as Chrome or Edge. The file includes the whole game and works offline. The original isometric game is in **BLACKOUT-Classic.html**.
 
+![On foot in Southbank with a patrol machine ahead](assets/gameplay-3d.jpg)
+
+## Graphics and camera
+
+Choose **Settings → Graphics** before starting or while paused. Every mode adjusts the 3D resolution as frame times change. Text, markers and touch controls stay at the browser's resolution.
+
+| Mode | What to expect |
+| --- | --- |
+| Auto | Starts at Medium on desktop or Low with a coarse pointer. Drops detail if the frame rate stays low. |
+| Low | Uses contact shadows, baked occlusion, fewer particles and shorter draw distances. Recommended on slower phones. |
+| Medium | Adds filtered directional shadows, selective bloom and a longer view. |
+| High | Adds volumetric haze and localized planar reflections on supported hardware. Uses the highest detail and shadow resolution. |
+
+The intro, tower shutdowns and ending pause the simulation. Tap **Skip** or press **Enter**, **Space** or **Esc** to return immediately. Turn **Cinematics** off to skip all sequences. **Reduced motion** also skips them and disables weather particles.
+
 ## Start on Southbank
 
 The orange car is on your right. Press **F** to drive, or follow the gold marker on foot. Collect one access chip and one battery per tower. Exit your car and press **E** at a tower to align the signal dials. Every shutdown weakens the machines and takes away a survival system. After the fifth shutdown, get to the southwest gate in 75 seconds and press **E** on foot.
@@ -30,8 +45,21 @@ Shelter actions and tower shutdowns save checkpoints in your current browser. Ke
 
 ## Source and tests
 
-Open index.html to use the source edition. The city and AI logic are in city.js, vehicles and movement in driving.js, 3D rendering in draw.js, and the interface, saves and audio in app.js. The runtime in assets/engine.js is built from Three.js via engine.mjs.
+Open index.html to use the source edition. The city and AI logic are in city.js, vehicles and movement in driving.js, 3D rendering in draw.js, and the interface, saves and audio in app.js. The renderer uses models.js for geometry, surfaces.js for materials and lighting, graphics.js for batching and quality, effects.js for weather and post-processing, and cinema.js for camera sequences. The runtime in assets/engine.js is built from Three.js via engine.mjs.
 
 With Chrome and Node.js installed, run `npm ci`, then `npm run build` to regenerate the standalone file. Run `npm test` for the source edition or `node campaign.test.cjs BLACKOUT.html` for the offline build. The automated campaign advances the simulation with a fixed random seed.
 
-The original title image and its generation prompt are in assets. The fonts are Anton, Barlow Condensed and IBM Plex Mono. Font and Three.js licenses are included in assets and in the standalone HTML.
+Run these additional checks in Chrome with the network disabled by the test scripts.
+
+```sh
+node cinema.test.cjs BLACKOUT.html
+node graphics.test.cjs street Auto BLACKOUT.html 140
+node graphics.test.cjs reflections High BLACKOUT.html 100
+node graphics.test.cjs touch Auto BLACKOUT.html 100 phone
+```
+
+The graphics checks sample a daylight street and night driving. They log the GPU, frame rate, 95th percentile frame time, draw calls and actual render size, then save screenshots in `.test/`. Phone emulation checks the interface and controls using the computer's GPU. Test on target phones to measure device performance.
+
+For static hosting, copy **BLACKOUT.html** to the site's root as **index.html**. It contains the game, renderer, fonts and licenses. Keep the same published address when upgrading so existing players can access browser saves.
+
+The new meshes, material maps, overcast environment and occlusion maps are generated locally. The original title image and its generation prompt are in assets. The fonts are Anton, Barlow Condensed and IBM Plex Mono. Font and Three.js licenses are included in assets and in the standalone HTML.

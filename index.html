@@ -27,7 +27,7 @@
         </div>
         <footer>
           <div class="signal">
-            <span id="wave"></span>SIGNAL ONLINE <b></b><span class="version">3D / V.2.0</span>
+            <span id="wave"></span>SIGNAL ONLINE <b></b><span class="version">3D / V.2.1</span>
           </div>
           <div class="hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd class="enter">↵</kbd> Select</div>
         </footer>
@@ -41,8 +41,10 @@
         <div id="locate"></div>
         <div id="reticle" hidden><b></b><span>X · EMP</span></div>
         <div id="alert"></div>
-        <div id="prompt"></div>
-        <div id="toast" role="status"></div>
+        <div id="feedback">
+          <div id="prompt"></div>
+          <div id="toast" role="status"></div>
+        </div>
         <div class="touch" id="stick"><i></i></div>
         <div class="touch" id="touchKeys">
           <button data-key="KeyF">F</button><button data-key="KeyQ">Q</button
@@ -50,12 +52,20 @@
         </div>
       </section>
       <div id="tools"></div>
+      <div id="film" hidden>
+        <span id="caption"></span><button id="skip">Skip <kbd>↵</kbd></button>
+      </div>
       <div id="overlay" hidden><section id="panel" role="dialog" aria-modal="true"></section></div>
     </main>
     <script src="city.js"></script>
     <script src="driving.js"></script>
     <script src="assets/engine.js"></script>
+    <script src="models.js"></script>
+    <script src="surfaces.js"></script>
+    <script src="effects.js"></script>
     <script src="draw.js"></script>
+    <script src="graphics.js"></script>
+    <script src="cinema.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

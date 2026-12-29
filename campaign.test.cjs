@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
       require('node:url').pathToFileURL(require('node:path').resolve(process.argv[2] || 'index.html'))
         .href,
     );
-    const click = (action) => page.click('[data-action="' + action + '"]', { timeout: 3000 });
+    const click = (action) => page.click('[data-action="' + action + '"]', { timeout: 18000 });
     const press = (k) => page.keyboard.press(k);
     const state = () => page.evaluate(() => state);
     const testState = async (s) => assert.equal(await state(), s);

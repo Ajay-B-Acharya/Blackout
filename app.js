@@ -70,6 +70,8 @@ function write(key, data) {
   }
 }
 const settings = {
+  movies: true,
+  graphics: 'Auto',
   audio: true,
   reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
   assist: false,
@@ -240,7 +242,10 @@ function launch(data) {
         : 'WASD Move  ·  Drag to look  ·  Shift Run  ·  E Use'
       : 'Checkpoint restored',
   );
-  if (!data) notice = 5;
+  if (!data) {
+    notice = 5;
+    playShot('intro', start, resume);
+  }
 }
 function toast(msg) {
   $('toast').textContent = msg;
@@ -372,6 +377,8 @@ function options() {
     'System  /  01',
     'Settings',
     [
+      ['graphics', 'Graphics'],
+      ['movies', 'Cinematics'],
       ['audio', 'Sound effects'],
       ['reduced', 'Reduced motion'],
       ['assist', 'Slower patrols'],
@@ -383,11 +390,11 @@ function options() {
           '">' +
           t +
           '<span>' +
-          (settings[k] ? 'On' : 'Off') +
+          (k === 'graphics' ? settings.graphics : settings[k] ? 'On' : 'Off') +
           '</span></button>',
       )
       .join('') +
-      '<p>Slower patrols reduce machine speed by 30%. You can change this during a run.</p><div class="actions">' +
+      '<p>Auto adjusts graphics to your device. Reduced motion skips camera sequences. Slower patrols reduce machine speed by 30%.</p><div class="actions">' +
       btn('close', 'Back', 'back', true) +
       '</div>',
   );
@@ -461,6 +468,9 @@ function adjust(i, by) {
   else dials();
 }
 function showShutdown(t) {
+  playShot('link', t, () => shutdownReport(t));
+}
+function shutdownReport(t) {
   modal(
     'shutdown',
     'Link severed  /  0' + game.stage + ' of 05',
@@ -496,6 +506,9 @@ function finish() {
   saveData = null;
   write(slot, null);
   sound('pick');
+  playShot('ending', gate, winReport);
+}
+function winReport() {
   modal(
     'win',
     '05 / 05 towers offline',
@@ -615,7 +628,8 @@ function action(a) {
   if (a.startsWith('inc') || a.startsWith('dec')) return adjust(+a[3], a[0] === 'i' ? 1 : -1);
   if (a.startsWith('pref')) {
     const key = a.slice(4);
-    settings[key] = !settings[key];
+    settings[key] =
+      key === 'graphics' ? modes[(modes.indexOf(settings.graphics) + 1) % 4] : !settings[key];
     write(config, settings);
     options();
     toolbar();
@@ -698,6 +712,11 @@ document.addEventListener('fullscreenchange', toolbar);
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return;
   const k = e.code;
+  if (shot) {
+    e.preventDefault();
+    if (!e.repeat && ['Escape', 'Enter', 'Space'].includes(k)) skipShot();
+    return;
+  }
   if (k === 'Escape') {
     e.preventDefault();
     if (!e.repeat) state === 'play' ? pause() : closePanel();
@@ -797,6 +816,10 @@ function animate(now) {
   time += dt;
   if (!$('home').hidden) {
     if (!settings.reduced || $('weather').width !== innerWidth) weather();
+  } else if (shot) {
+    shot.elapsed += dt;
+    drawCity(dt);
+    if (shot.elapsed >= shot.duration) skipShot();
   } else if (state === 'play') {
     for (let step = dt; step > 0 && state === 'play'; step -= 1 / 60) tick(Math.min(step, 1 / 60));
     if ((notice -= dt) <= 0 && $('toast').textContent) $('toast').textContent = '';

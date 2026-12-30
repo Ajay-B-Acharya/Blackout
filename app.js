@@ -271,7 +271,7 @@ function modal(id, tag, title, body, closable = true, wide = false) {
     el.querySelector('.primary')?.focus({ preventScroll: true });
 }
 function closePanel() {
-  if (state === 'pause' || state === 'shelter' || state === 'puzzle') resume();
+  if (state==='kit'||state === 'pause' || state === 'shelter' || state === 'puzzle') resume();
   else if (['guide', 'options', 'confirm'].includes(state)) from === 'pause' ? pause() : home();
 }
 function pause() {
@@ -301,7 +301,7 @@ function manual(tab = 0) {
     '<p>A rogue AI controls the industrial machines. Cut the five tower links in sequence and escape through the southwest gate. Each shutdown takes a system away from both sides.</p>' +
       info(
         'Move',
-        'WASD moves. Drag to look or use ← → to turn. L toggles mouse look. Scroll to zoom. Walk over supplies.',
+        'WASD moves. Drag to look or use ← → to turn. L toggles mouse look. Scroll to zoom. Walk over supplies. K opens your kit. Craft a hook from two scrap. Press H by a building to climb, then H to rappel.',
       ) +
       info(
         'Shift / C',
@@ -608,11 +608,13 @@ function hud() {
             ? 'Recover ' + itemNames[nearby.kind]
             : 'Tune signal';
   }
+  const traversal=kitHUD();
   const entrance=doorNearby();
   if(entrance)message='Enter '+entrance.name;
   if(p.inside)message='Exit '+p.inside.name;
   if (ride) message = '';
-  if (ride && Math.abs(ride.speed) > 0.14) setText('prompt', nearby ? 'Brake and exit to interact' : '');
+  if(traversal)setText('prompt',traversal);
+  else if (ride && Math.abs(ride.speed) > 0.14) setText('prompt', nearby ? 'Brake and exit to interact' : '');
   else if (ride || (!message && !p.hidden && closeCar()))
     setText('prompt', '<kbd>F</kbd> ' + (ride ? 'Exit vehicle' : 'Drive vehicle'));
   else setText('prompt', message ? (message.includes('offline') ? '' : '<kbd>E</kbd> ') + message : '');
@@ -627,6 +629,9 @@ function hud() {
 function action(a) {
   if (!a) return;
   if (a !== 'sound') sound('ui');
+  if(a==='kit' && state==='play')return fieldKit();
+  if(a.startsWith('make-'))return craft(a.slice(5));
+  if(a==='rope'){resume();return grapple()}
   if (a.startsWith('tab')) return manual(+a[3]);
   if (a.startsWith('inc') || a.startsWith('dec')) return adjust(+a[3], a[0] === 'i' ? 1 : -1);
   if (a.startsWith('pref')) {
@@ -750,6 +755,8 @@ addEventListener('keydown', (e) => {
             ?.catch(() => toast('Use drag to look around'));
         else toast('Use drag to look around');
       }
+      if(k==='KeyK')fieldKit();
+      if(k==='KeyH')grapple();
       if (k === 'KeyF') vehicleKey();
       if (k === 'Space') jump();
       if (k === 'KeyX') pulse();

@@ -535,7 +535,7 @@ function character(hostile = false) {
       this.y = p.y;
       this.last = p.walk;
       root.rotation.y = -(p.face || 0);
-      const air = p.alt > 0,
+      const air = p.alt > 0 && !p.roof,
         run = p.running || hostile;
       const phase = hostile ? p.walk * 4.3 : p.walk,
         bend = p.duck ? 0.27 : 0;
@@ -553,6 +553,7 @@ function character(hostile = false) {
       for (const { arm, elbow, i } of arms) {
         arm.rotation.x = !hostile && firing && i > 0 ? 1.31 : -swing * i - 0.27;
         arm.rotation.z = i * (0.09 + (air ? 0.65 : 0));
+        if(p.line)arm.rotation.x=2.45+i*.46*Math.sin(worldTime*10);
         elbow.rotation.x = !hostile && firing && i > 0 ? 0.3 : run && striding ? 1.29 : 0.53;
       }
     },
@@ -897,7 +898,7 @@ function cameraRig(dt) {
     v = Math.cos(a);
   const arm = (ride ? 8.25 : 4.68) + camOffset,
     shoulder = ride ? 0 : 0.57;
-  const height = (ride ? 1.77 : player.duck ? 1.025 : 1.31) + (player.alt || 0) * 0.64;
+  const height = (ride ? 1.77 : player.duck ? 1.025 : 1.31) + (player.alt || 0);
   const x = player.y * BLOCK,
     z = -player.x * BLOCK,
     co = Math.cos(tilt);
@@ -907,12 +908,12 @@ function cameraRig(dt) {
   for (let i = 1; i < 25; i++) {
     const k = i / 24;
     const cx=-(z+dz*k)/BLOCK,cy=(x+dx*k)/BLOCK;
-    if (player.inside ? roomWall(cx,cy,.014) : blocked({x:cx,y:cy},.011)) {
+    if (player.inside ? roomWall(cx,cy,.014) : wallAt(cx,cy,player.alt+.6,.011)) {
       scale = Math.max(0.07, (i - 1.5) / 24);
       break;
     }
   }
-  const h = Math.max(0.32, height + Math.sin(tilt) * arm * scale);
+  const h = Math.max(player.alt+.32, height + Math.sin(tilt) * arm * scale);
   camera.position.set(x + dx * scale, player.inside?Math.min(3.68,h):h, z + dz * scale);
   camera.rotation.order = 'YXZ';
   camera.rotation.y = -a;
@@ -1078,6 +1079,7 @@ function drawCity(dt) {
     s.material.opacity = lure ? 0.9 : o.life * 0.36;
   });
   renderRooms();
+  drawKit();
   rain(dt);
   if (!arc) {
     const discharge = emitMaterial(false);

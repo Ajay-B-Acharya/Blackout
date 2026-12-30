@@ -79,7 +79,7 @@ function dismount() {
   return false;
 }
 function vehicleKey() {
-  if(player.inside)return;
+  if(player.inside||player.line)return;
   if (player.hidden || player.alt > 0) return;
   if (ride) {
     if (Math.abs(ride.speed) > 0.14) {
@@ -173,6 +173,7 @@ function travel(dt, x, y) {
     drive(dt, x + turn, y);
     return;
   }
+  if(traverse(dt,x,y))return;
   p.alt = Math.max(0, p.alt + (p.vz -= dt * 13) * dt);
   if (!p.alt) p.vz = 0;
   const len = Math.hypot(x, y);

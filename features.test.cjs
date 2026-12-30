@@ -25,6 +25,16 @@ for(const d of venues){
  check(player.x>x && roomWall(d.x,d.y,.01),'interior movement');
  drawCity(.01);interact();check(!player.inside&&!blocked(player,.014),'exit');
 }
+createGame();
+for(const o of salvage.slice(0,2)){player.x=o.x;player.y=o.y;collectScrap()}
+check(game.scrap===2,'salvage');fieldKit();craft('hook');resume();
+check(game.hook&&game.scrap===0,'hook crafting');
+player.x=1.5;player.y=9;heading=PI/2;grapple();
+check(player.line,'hook target');drawCity(.01);
+for(let i=0;i<540;i++)travel(1/60,0,0);
+check(player.roof && player.alt>9,'roof climb');drawCity(.01);
+grapple();for(let i=0;i<540;i++)travel(1/60,0,0);
+check(!player.roof&&!player.alt&&!blocked(player,.014),'rappel');
 drawCity(.01);
 });
 await page.waitForTimeout(240);

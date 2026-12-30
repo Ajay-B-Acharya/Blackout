@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#081217" />
     <title>BLACKOUT — The Last Signal</title>
-    <link rel="preload" as="image" href="assets/city.png" />
+    <link rel="preload" as="image" href="assets/sundown.webp" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -16,20 +16,19 @@
       <canvas id="world" aria-label="Third-person city. Drag to look around."></canvas>
       <section id="home">
         <div class="art"></div>
-        <div class="flare"></div>
+        <div class="signal"><span id="wave"></span><span id="station"></span></div>
         <canvas id="weather"></canvas>
         <div class="landing">
           <h1 aria-label="Blackout">
             <canvas id="wordmark" width="1800" height="430">BLACKOUT</canvas>
           </h1>
           <div class="subtitle">THE LAST SIGNAL</div>
-          <nav id="menu"></nav>
+          <nav id="menu" aria-label="Main menu"></nav>
         </div>
         <footer>
-          <div class="signal">
-            <span id="wave"></span>SIGNAL ONLINE <b></b><span class="version">3D / V.2.3</span>
-          </div>
           <div class="hints"><kbd>↑</kbd><kbd>↓</kbd> Navigate <kbd class="enter">↵</kbd> Select</div>
+          <div class="network"><span id="links"></span><span id="progress"></span></div>
+          <span class="version">V.2.4</span>
         </footer>
       </section>
       <section id="play" hidden>

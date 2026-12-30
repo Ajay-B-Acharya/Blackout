@@ -11,7 +11,7 @@ const fs = require('node:fs');
 fs.copyFileSync('node_modules/three/LICENSE', 'assets/three-license.txt');
 const read = (file) => fs.readFileSync(file, 'utf8');
 const css = read('style.css').replace(/url\(["']?(assets\/[^)"']+)["']?\)/g, (_, file) => {
-  const mime = file.endsWith('.png') ? 'image/png' : 'font/woff2';
+  const mime = file.endsWith('.webp') ? 'image/webp' : 'font/woff2';
   return 'url(data:' + mime + ';base64,' + fs.readFileSync(file).toString('base64') + ')';
 });
 const licenses = fs

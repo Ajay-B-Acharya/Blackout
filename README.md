@@ -2,6 +2,8 @@
 
 Open **BLACKOUT.html** in a WebGL 2 browser such as Chrome or Edge. The file includes the whole game and works offline. The original isometric game is in **BLACKOUT-Classic.html**.
 
+![BLACKOUT v2.4 title screen](assets/title-screen.jpg)
+
 ![The agent and the Southbank coupe in the game engine](assets/agent-and-coupe.jpg)
 
 ![On foot in Southbank with a patrol machine ahead](assets/gameplay-3d.jpg)
@@ -12,7 +14,7 @@ Pick up the orange crates on foot. Two crates on the starting street give you en
 
 | Key | Action |
 | --- | --- |
-| M | Show your district, facing, nearest active shelter and objective distance. The white arrow marks you. The dashed line shows direction, not a street route. After Communication fails, open the map to check your position. Radar, machine and car tracking go offline. |
+| M | Show your district, facing, nearest active shelter and objective distance. The white arrow marks you. The dashed line points straight to the target and can cross buildings. After Communication fails, open the map to check your position. Radar, machine and car tracking go offline. |
 | E | Enter a marked building or leave it from inside. Each interior holds four scrap. |
 | K | Open the field kit. Its buttons also work on touch screens. |
 | H | Use the hook (two scrap) within 17 m of an intact building. Press again on the roof to rappel. |
@@ -22,6 +24,8 @@ Pick up the orange crates on foot. Two crates on the starting street give you en
 Camouflage leaves sprint trails and noise detectable. When a launcher lights up, aim at the machine and use your EMP before the missile leaves. Otherwise, clear the target area. Missiles can hit the street or bring down buildings. Escape through the southwest gate to see the evacuation report.
 
 ![Gliding between rooftops in Southbank](assets/glider.jpg)
+
+![District map with player heading, objective and nearest shelter](assets/district-map.jpg)
 
 ## City time
 
@@ -72,13 +76,14 @@ Shelter actions and tower shutdowns save checkpoints in your current browser. Ke
 
 ## Source and tests
 
-Open index.html to use the source edition. The city and AI logic are in city.js, vehicles and movement in driving.js, 3D rendering in draw.js, and the interface and saves in app.js, the Web Audio mixer in audio.js. Districts and interiors are in districts.js, equipment in gear.js and missile attacks in siege.js. The renderer uses people.js for the agent, hunters and evacuees, vehicles.js for the coupes and wagons, models.js for city geometry, surfaces.js for materials and lighting, graphics.js for batching and quality, effects.js for weather and post-processing, and cinema.js for camera sequences. The runtime in assets/engine.js is built from Three.js via engine.mjs.
+Open index.html to use the source edition. The city and AI logic are in city.js, vehicles and movement in driving.js, 3D rendering in draw.js, and the interface and saves in app.js, the Web Audio mixer in audio.js. Districts and interiors are in districts.js, equipment in gear.js and missile attacks in siege.js. The renderer uses people.js for the agent, hunters and evacuees, vehicles.js for the coupes and wagons, models.js for city geometry, surfaces.js for materials and lighting, graphics.js for batching and quality, daylight.js for the city clock and sky lighting, effects.js for weather and post-processing, and cinema.js for camera sequences. The runtime in assets/engine.js is built from Three.js via engine.mjs.
 
 With Chrome and Node.js installed, run `npm ci`, then `npm run build` to regenerate the standalone file. Run `npm test` for the source edition or `node campaign.test.cjs BLACKOUT.html` for the offline build. The automated campaign advances the simulation with a fixed random seed.
 
 Run these additional checks in Chrome with the network disabled by the test scripts.
 
 ```sh
+node environment.test.cjs BLACKOUT.html
 node features.test.cjs
 node cinema.test.cjs BLACKOUT.html
 node graphics.test.cjs street Auto BLACKOUT.html 140
@@ -90,4 +95,4 @@ The graphics checks sample a daylight street and night driving. They log the GPU
 
 For static hosting, copy **BLACKOUT.html** to the site's root as **index.html**. It contains the game, renderer, fonts and licenses. Keep the same published address when upgrading so existing players can access browser saves.
 
-The meshes, fabric and paint maps, overcast environment and occlusion maps are generated locally. The facial texture in assets/agent.jpg is an original AI-generated portrait of a fictional adult. The build embeds it as assets/agent-texture.js for local WebGL access and includes it in the standalone game. The original title image and its generation prompt are in assets. The fonts are Anton, Barlow Condensed and IBM Plex Mono. Font and Three.js licenses are included in assets and in the standalone HTML.
+The meshes, fabric and paint maps, overcast environment and occlusion maps are generated locally. The facial texture in assets/agent.jpg is an original AI-generated portrait of a fictional adult. The build embeds it as assets/agent-texture.js for local WebGL access and includes it in the standalone game. The v2.4 title artwork in assets/sundown.webp is an original AI-generated illustration. The opening screen shows the checkpoint district, local time and remaining tower links. The fonts are Anton, Barlow Condensed and IBM Plex Mono. Font and Three.js licenses are included in assets and in the standalone HTML.

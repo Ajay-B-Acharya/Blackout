@@ -114,6 +114,9 @@ function wordmark() {
         for (let j = 0; j < 8; j++) p.fillRect(x + r() * 19, y + r() * 10, 1 + r() * 3, r() * 3);
     }
     p.globalCompositeOperation = 'source-over';
+    const slice = p.getImageData(0, 186, 1800, 23);
+    p.clearRect(0, 182, 1800, 30);
+    p.putImageData(slice, -17, 186);
   });
 }
 function weather() {
@@ -130,7 +133,7 @@ function weather() {
   p.strokeStyle = '#c3eafa26';
   p.lineWidth = 0.75;
   p.beginPath();
-  for (let i = 0; i < 200; i++) {
+  for (let i = 0; i < 110; i++) {
     const v = (i % 4) + 2,
       x = w - ((i * 789.36 + time * v * 19) % w),
       y = (i * i * 7.153 + time * 94 * v) % h;
@@ -167,6 +170,13 @@ function home() {
   clearKeys();
   $('overlay').hidden = $('play').hidden = true;
   $('home').hidden = false;
+  const checkpoint = saveData?.checkpoint || start;
+  const stage = saveData?.stage || 0;
+  const district = districts[centers.indexOf(nearest(checkpoint, centers))];
+  $('station').textContent = district + '  /  ' + cityClock(saveData?.time || 0, stage).time;
+  $('progress').textContent = (5 - stage) + ' / 5 towers online';
+  $('links').innerHTML = towers.map((t, i) =>
+    '<i class="' + (i < stage ? 'cut' : '') + '" title="' + t.name + '"></i>').join('');
   $('menu').innerHTML =
     (saveData ? btn('continue', 'Continue', 'play') : '') +
     btn('new', 'New Game', saveData ? 'reload' : 'play') +

@@ -8,6 +8,8 @@ const assert = require('node:assert/strict');
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(require('node:url').pathToFileURL(require('node:path').resolve(process.argv[2] || 'BLACKOUT.html')).href);
     const click = a => page.click('[data-action="'+a+'"]');
+    assert.ok(await page.evaluate(() => $('station').textContent.includes('16:00') &&
+      $('links').children.length === 5 && $('menu').firstElementChild.dataset.action === 'new'));
     await click('options');
     await click('prefmovies');
     await page.waitForFunction(() => mix && Object.keys(mix.samples).length === 5 && ac.state === 'running');
@@ -56,6 +58,17 @@ const assert = require('node:assert/strict');
     assert.ok(await page.evaluate(() => $('panel').textContent.includes('Glassworks') &&
       $('panel').textContent.includes('Facing E') && $('panel').textContent.includes('Machine')));
     console.log('Online and offline map positions passed');
+    await page.evaluate(() => {
+      game.stage = 3;
+      game.time = 160;
+      game.checkpoint = centers[1];
+      save();
+      home();
+    });
+    await page.reload();
+    assert.ok(await page.evaluate(() => $('station').textContent === 'Glassworks  /  00:00' &&
+      $('links').querySelectorAll('.cut').length === 3 && $('menu').firstElementChild.dataset.action === 'continue'));
+    console.log('New game and saved checkpoint title screens passed');
     assert.deepEqual(errors, []);
     console.log('Offline audio, vehicle, mute, sliders and pause passed');
   } finally {await browser.close();}

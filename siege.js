@@ -162,23 +162,13 @@ function siegeModels() {
   const chunks = new T.InstancedMesh(cube, new T.MeshStandardMaterial({ color: 0x4c5255 }), 58);
   scene.add(chunks);
   chunks.frustumCulled = false;
-  const crowd = new T.InstancedMesh(cube, new T.MeshLambertMaterial(), 96);
-  scene.add(crowd);
-  crowd.frustumCulled = false;
+  const crowd = civilianCrowd();
   return { rocket, burst, ring, dust, chunks, crowd, dummy: new T.Object3D() };
 }
 function evacuees(a, t) {
   const { crowd, dummy } = ordnance,
     b = a.block;
-  crowd.count = 0;
-  const part = (x, y, z, w, h, d, tilt, col) => {
-    dummy.position.set(x, y, z);
-    dummy.rotation.set(tilt, 0, 0);
-    dummy.scale.set(w, h, d);
-    dummy.updateMatrix();
-    crowd.setMatrixAt(crowd.count, dummy.matrix);
-    crowd.setColorAt(crowd.count++, new T.Color(col));
-  };
+  crowd.begin();
   const angle = Math.atan2(a.origin.y - a.target.y, a.origin.x - a.target.x);
   for (let j = 0; j < 8 + (b.seed % 5); j++) {
     const escape = j < 3;
@@ -188,26 +178,11 @@ function evacuees(a, t) {
     const across = (j - 5) * 0.83 + (escape ? (j % 2 ? -1 : 1) * a.age * 2.9 : 0);
     const x = a.target.y * BLOCK + Math.sin(angle) * outward + Math.cos(angle) * across;
     const z = -a.target.x * BLOCK - Math.cos(angle) * outward + Math.sin(angle) * across;
-    const fall = escape ? 0 : clamp(t * 2.4, 0, 1),
-      stride = Math.sin(a.age * 13 + j) * 0.75;
-    const y = 1 - fall * 0.83;
-    part(x, y * 1.06, z, 0.43, 0.75, 0.34, -0.19 - fall * 1.3, j % 2 ? '#659496' : '#b4854a');
-    part(x, y * 1.61, z - 0.47 * fall, 0.32, 0.36, 0.32, 0, '#917461');
-    for (const s of [-1, 1]) {
-      part(
-        x + s * 0.13,
-        y * 0.45,
-        z + s * stride * 0.26,
-        0.156,
-        0.85,
-        0.18,
-        s * stride + fall * 1.3,
-        '#232a38',
-      );
-      part(x + s * 0.29, y * 1.1, z - s * stride * 0.25, 0.13, 0.62, 0.16, -s * stride, '#3e5466');
-    }
+    const fall = escape ? 0 : clamp(t * 2.4, 0, 1);
+    const direction = angle + (escape ? (j % 2 ? -1 : 1) * PI * 0.5 : 0);
+    crowd.pose(j, x, z, direction, a.age * (escape ? 13 : 8) + j, fall);
   }
-  crowd.instanceMatrix.needsUpdate = crowd.instanceColor.needsUpdate = true;
+  crowd.finish();
 }
 function renderSiege() {
   for (const b of blocks) {

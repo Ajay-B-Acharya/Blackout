@@ -442,129 +442,6 @@ function streetFurniture() {
     collectStatic(wall, null);
   }
 }
-function character(hostile = false) {
-  const root = group(scene),
-    hips = group(root, 0, 0.91, 0),
-    chest = group(hips),
-    head = group(chest, 0, 0.78, 0);
-  const coat = hostile ? '#8829b9' : '#e55913',
-    accent = hostile ? '#e169ff' : '#ff862b',
-    dark = '#17212a',
-    ink = '#0c141c',
-    metal = '#44515b';
-  const arms = [],
-    legs = [];
-  const contact = stain(scene, 0, 0, 1.65, 1.04);
-  root.userData.ground = contact;
-  oval(hips, dark, 0, 0.013, 0, 0.216, 0.2, 0.153);
-  oval(chest, coat, 0, 0.38, 0, 0.272, 0.375, 0.18);
-  oval(chest, accent, 0, 0.524, 0, 0.32, 0.148, 0.21);
-  oval(head, coat, 0, 0.029, 0.034, 0.208, 0.254, 0.217);
-  oval(head, ink, 0, 0.017, -0.108, 0.176, 0.18, 0.141);
-  box(head, '!#80fdff', 0, 0.047, -0.246, 0.174, 0.025, 0.012);
-  oval(head, coat, 0, 0.165, -0.051, 0.19, 0.103, 0.195);
-  oval(chest, coat, 0, 0.61, 0.09, 0.228, 0.112, 0.19);
-  // Faceted storm cape, with a short split and a reinforced hem.
-  const cape = group(chest, 0, 0.46, 0.114);
-  for (const i of [-1, 1]) {
-    const flap = shape(
-      cape,
-      new T.CylinderGeometry(0.64, 1, 1, 8),
-      coat,
-      i * 0.117,
-      -0.31,
-      0.058,
-      0.19,
-      0.74,
-      0.082,
-    );
-    flap.rotation.set(-0.14, 0, i * 0.165);
-    const lineColor = hostile ? '#532464' : '#943310';
-    bar(head, lineColor, [i * 0.045, 0.275, 0.053], [i * 0.123, 0.132, 0.208], 0.016);
-    bar(head, lineColor, [i * 0.123, 0.132, 0.208], [i * 0.137, -0.071, 0.18], 0.016);
-    box(chest, metal, i * 0.164, 0.353, 0.332, 0.043, 0.33, 0.034);
-    for (let k = 0; k < 3; k++) box(chest, ink, i * 0.154, 0.263 + k * 0.087, 0.355, 0.08, 0.027, 0.027);
-    box(chest, ink, i * 0.241, 0.117, 0.109, 0.08, 0.119, 0.145);
-    const strap = box(chest, ink, 0.148 * i, 0.39, 0.132, 0.061, 0.427, 0.124);
-    strap.rotation.z = -i * 0.11;
-    const arm = group(chest, 0.284 * i, 0.475, 0),
-      elbow = group(arm, 0.043 * i, -0.284, 0);
-    arms.push({ arm, elbow, i });
-    oval(arm, coat, 0, -0.108, 0, 0.106, 0.207, 0.108);
-    tube(arm, ink, 0.023 * i, -0.162, 0, 0.11, 0.053);
-    box(arm, metal, i * 0.095, -0.118, 0, 0.041, 0.102, 0.116);
-    if (!hostile && i > 0) {
-      box(elbow, ink, 0, -0.404, -0.061, 0.104, 0.255, 0.124);
-      box(elbow, metal, 0, -0.494, -0.06, 0.116, 0.079, 0.137);
-      box(elbow, '!#42fff1', 0, -0.533, -0.06, 0.075, 0.034, 0.084);
-    }
-    tube(arm, dark, 0.033 * i, -0.239, 0, 0.092, 0.085);
-    oval(elbow, dark, 0, -0.13, 0, 0.082, 0.192, 0.088);
-    tube(elbow, metal, 0, -0.185, 0, 0.086, 0.083);
-    oval(elbow, ink, 0, -0.322, 0, 0.073, 0.105, 0.072);
-    if (i < 0) box(elbow, '!#44fbdc', -0.073, -0.18, -0.031, 0.04, 0.049, 0.047);
-    const leg = group(hips, 0.127 * i, 0, 0),
-      knee = group(leg, 0, -0.417, 0);
-    legs.push({ leg, knee, i });
-    oval(leg, dark, 0, -0.196, 0, 0.123, 0.283, 0.128);
-    tube(leg, ink, 0, -0.231, 0, 0.131, 0.068);
-    box(leg, metal, 0.096 * i, -0.253, 0.01, 0.072, 0.139, 0.118);
-    oval(knee, metal, 0, 0, -0.054, 0.093, 0.13, 0.078);
-    oval(knee, '#202c34', 0, -0.165, 0.013, 0.097, 0.221, 0.114);
-    tube(knee, ink, 0, -0.277, 0, 0.106, 0.12);
-    box(knee, ink, 0, -0.407, -0.066, 0.187, 0.156, 0.332);
-    box(knee, metal, 0, -0.447, -0.06, 0.193, 0.06, 0.347);
-    for (const part of [arm, elbow, leg, knee]) bake(part, 'cloth');
-  }
-  box(chest, ink, 0, 0.347, 0.242, 0.346, 0.426, 0.183);
-  box(chest, metal, 0, 0.437, 0.339, 0.303, 0.176, 0.042);
-  box(chest, dark, 0, 0.424, 0.364, 0.274, 0.12, 0.021);
-  box(chest, '!#44ffeb', 0, 0.422, 0.381, 0.03, 0.137, 0.014);
-  box(chest, metal, 0, 0.218, 0.341, 0.254, 0.09, 0.037);
-  box(chest, ink, -0.118, 0.598, 0.27, 0.032, 0.296, 0.032);
-  glow(chest, 0, 0.422, 0.39, '#00ebff', 0.36, 0.47);
-  for (const part of [head, chest, cape, hips]) bake(part, 'cloth');
-  return {
-    root,
-    step(p, dt) {
-      position(root, p, p.alt || 0);
-      position(contact, p, 0.024);
-      contact.material.opacity = 0.89 / (1 + (p.alt || 0));
-      contact.visible = root.visible;
-      const striding = hostile ? this.last !== p.walk : p.moving;
-      if (hostile && this.x !== undefined && striding) p.face = Math.atan2(p.y - this.y, p.x - this.x);
-      this.x = p.x;
-      this.y = p.y;
-      this.last = p.walk;
-      root.rotation.y = -(p.face || 0);
-      const air = p.alt > 0 && !p.roof,
-        run = p.running || hostile;
-      const phase = hostile ? p.walk * 4.3 : p.walk,
-        bend = p.duck ? 0.27 : 0;
-      const power = air ? 0.34 : striding ? (run ? 0.79 : 0.48) : 0.035,
-        swing = air ? 0.51 : Math.sin(phase) * power;
-      hips.position.y = 0.91 - bend + Math.abs(swing) * 0.074;
-      chest.rotation.x =
-        -(p.duck ? 0.46 : run && striding ? 0.28 : 0.073) + 0.014 * Math.sin(worldTime * 3);
-      chest.rotation.y = swing * 0.19;
-      cape.rotation.x = -(0.09 + Math.abs(swing) * 0.42);
-      for (const { leg, knee, i } of legs) {
-        leg.rotation.x = swing * i + bend * 2.95 + (air ? 0.45 : 0);
-        knee.rotation.x = -(air ? 0.95 : bend * 5 + Math.max(0.04, -Math.cos(phase) * i * power * 1.24));
-      }
-      for (const { arm, elbow, i } of arms) {
-        arm.rotation.x = !hostile && firing && i > 0 ? 1.31 : -swing * i - 0.27;
-        arm.rotation.z = i * (0.09 + (air ? 0.65 : 0));
-        if (p.gliding) {
-          arm.rotation.x = 2.44;
-          arm.rotation.z = i * 0.24;
-        }
-        if (p.line) arm.rotation.x = 2.45 + i * 0.46 * Math.sin(worldTime * 10);
-        elbow.rotation.x = !hostile && firing && i > 0 ? 0.3 : run && striding ? 1.29 : 0.53;
-      }
-    },
-  };
-}
 function scannerFan(root) {
   const n = 72;
   const sheet = (opacity) => {
@@ -920,7 +797,7 @@ function initWorld() {
   landmark(gate, 0, 'gate');
   for (const k of ['cloth', 'steel', 'paint']) rimMaterial(coating(k));
   hero = character();
-  for (let i = 0; i < 8; i++) runners.push(character(true));
+  for (let i = 0; i < 8; i++) runners.push(character(true, i));
   for (let i = 0; i < parked.length; i++) fleet.push(automobile(i));
   for (let i = 0; i < 22; i++) bots.push(mech(i));
   initShadows();

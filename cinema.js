@@ -35,7 +35,7 @@ function playShot(kind, subject, done) {
 function skipShot() {
   if (!shot) return;
   const next = shot.done;
-  if (finale) finale.root.visible = false;
+  if (finale) finale.root.visible = finale.eye.visible = finale.pulse.visible = false;
   shot = null;
   $('film').hidden = true;
   $('play').hidden = $('tools').hidden = false;
@@ -62,8 +62,9 @@ function finalSignal() {
     const root = group(scene, gate.y * BLOCK, 0, -gate.x * BLOCK);
     const giant = mech(24);
     root.add(giant.root);
-    const pulse = glow(root, 0, 1.723, -0.32, '#ff2015', 1.16, 1);
-    const eye = box(root, '!#ff3014', 0, 1.723, -0.292, 0.23, 0.045, 0.025);
+    const pulse = glow(hero.head, 0, 0.002, -0.097, '#ff2015', 0.54, 1);
+    const eye = group(hero.head);
+    for (const s of [-1, 1]) oval(eye, '!#ff3014', s * 0.032, 0, -0.091, 0.01, 0.004, 0.005);
     const signal = new T.InstancedMesh(cube, emitMaterial(false), 168);
     signal.material.emissive.set('#ff4721');
     signal.frustumCulled = false;

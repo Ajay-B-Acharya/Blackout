@@ -128,7 +128,9 @@ function bakeStreetAO() {
     for (const b of blocks) {
       const x = (b.y - 5) * BLOCK,
         z = (5 - b.x) * BLOCK;
-      c.save();c.translate(x,z);c.rotate(-(b.yaw||0));
+      c.save();
+      c.translate(x, z);
+      c.rotate(-(b.yaw || 0));
       for (let j = 15; j >= 0; j--) {
         c.fillStyle = 'rgba(0,0,0,' + (0.015 + (15 - j) * 0.005) + ')';
         const pad = 0.2 + j * j * 0.029;
@@ -410,7 +412,7 @@ function puddles(road) {
   });
   t.wrapS = t.wrapT = T.RepeatWrapping;
   t.colorSpace = T.NoColorSpace;
-  water.routes={value:boulevardMap()};
+  water.routes = { value: boulevardMap() };
   water.mask.value = t;
   water.reflected.value = t;
   asphalt.onBeforeCompile = (s) => {
@@ -425,7 +427,7 @@ function puddles(road) {
           '#include <map_fragment>',
           `#include <map_fragment>
           vec4 roadPaint=texture2D(routes,street/432.+vec2(1./12.));
-          diffuseColor.rgb=mix(diffuseColor.rgb,roadPaint.rgb,roadPaint.a*.929);`
+          diffuseColor.rgb=mix(diffuseColor.rgb,roadPaint.rgb,roadPaint.a*.929);`,
         )
         .replace(
           '#include <roughnessmap_fragment>',

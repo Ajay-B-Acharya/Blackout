@@ -159,7 +159,7 @@ place(
 );
 const blocked = (a, r = 0.045) => {
   if (a.x < -0.16 || a.x > 10.16 || a.y < -0.16 || a.y > 10.16) return true;
-  return parcelsAt(a.x,a.y).some(b=>!b.fallen&&insideLot(b,a.x,a.y,r));
+  return parcelsAt(a.x, a.y).some((b) => !b.fallen && insideLot(b, a.x, a.y, r));
 };
 function clearWay(a, b, r = 0.025) {
   const n = Math.ceil(distance(a, b) * 16);
@@ -259,7 +259,8 @@ function createGame(data) {
     deaths: 0,
     escape: 75,
   };
-  game.scrap??=0;game.salvaged??=[];
+  game.scrap ??= 0;
+  game.salvaged ??= [];
   player = {
     ...game.checkpoint,
     hp: 3,
@@ -333,7 +334,7 @@ function decoy() {
   toast('Decoy active  /  Move away');
 }
 function interact() {
-  if(player.line||player.roof||player.gliding)return;
+  if (player.line || player.roof || player.gliding) return;
   if (useDoor()) return;
   if (ride) {
     toast('Press F to get out first');
@@ -424,7 +425,7 @@ function dropLoot(h) {
   }
 }
 function runHunter(h, dt) {
-  if(player.inside||player.alt>2)return;
+  if (player.inside || player.alt > 2) return;
   if (h.id === 7 && game.stage < 3) return;
   if (ride) {
     follow(h, h.home, 0.1 * dt);
@@ -464,31 +465,35 @@ function runHunter(h, dt) {
 }
 // Intersect a normalized scanner ray with the solid footprint of each facade.
 function sightRange(o, dx, dy, limit, walls = blocks) {
-  const ix = 1 / (dx || 1e-10), iy = 1 / (dy || 1e-10);
+  const ix = 1 / (dx || 1e-10),
+    iy = 1 / (dy || 1e-10);
   for (const b of walls) {
-    if(b.fallen&&!b.breaking)continue;
-    const u = b.x-o.x, v = b.y-o.y;
-    if (Math.abs(u)>limit+.5 || Math.abs(v)>limit+.5) continue;
-    const ax=b.yaw?1/((dx*b.cos+dy*b.sin)||1e-10):ix;
-    const ay=b.yaw?1/((dy*b.cos-dx*b.sin)||1e-10):iy;
-    const x=(b.yaw?u*b.cos+v*b.sin:u)*ax,y=(b.yaw?v*b.cos-u*b.sin:v)*ay,
-          rx=b.w*Math.abs(ax),ry=b.l*Math.abs(ay);
-    const near = Math.max(0,x-rx,y-ry);
-    if (near <= Math.min(x+rx,y+ry)) limit = Math.min(limit,near);
+    if (b.fallen && !b.breaking) continue;
+    const u = b.x - o.x,
+      v = b.y - o.y;
+    if (Math.abs(u) > limit + 0.5 || Math.abs(v) > limit + 0.5) continue;
+    const ax = b.yaw ? 1 / (dx * b.cos + dy * b.sin || 1e-10) : ix;
+    const ay = b.yaw ? 1 / (dy * b.cos - dx * b.sin || 1e-10) : iy;
+    const x = (b.yaw ? u * b.cos + v * b.sin : u) * ax,
+      y = (b.yaw ? v * b.cos - u * b.sin : v) * ay,
+      rx = b.w * Math.abs(ax),
+      ry = b.l * Math.abs(ay);
+    const near = Math.max(0, x - rx, y - ry);
+    if (near <= Math.min(x + rx, y + ry)) limit = Math.min(limit, near);
   }
   return limit;
 }
-function scannerClear(r,p,d) {
-  return d < 0.0001 || sightRange(r,(p.x-r.x)/d,(p.y-r.y)/d,d) >= d;
+function scannerClear(r, p, d) {
+  return d < 0.0001 || sightRange(r, (p.x - r.x) / d, (p.y - r.y) / d, d) >= d;
 }
 function patrol(r, dt) {
   if (r.stun > 0) {
     r.stun -= dt;
     return;
   }
-  if(attack?.bot===r&&attack.age<1.26){
-    const aim=attack.target;
-    r.angle+=clamp(wrapAngle(Math.atan2(aim.y-r.y,aim.x-r.x)-r.angle),-dt*4,dt*4);
+  if (attack?.bot === r && attack.age < 1.26) {
+    const aim = attack.target;
+    r.angle += clamp(wrapAngle(Math.atan2(aim.y - r.y, aim.x - r.x) - r.angle), -dt * 4, dt * 4);
     return;
   }
   const g = game,
@@ -496,14 +501,22 @@ function patrol(r, dt) {
     p = player,
     d = distance(p, r);
   const blind =
-      (p.cloak>0&&!ride) || p.alt>8 || p.inside || stage >= 2 || (stage === 0 && distance(player, start) < 0.19 && game.taken.length === 0 && !ride),
+      (p.cloak > 0 && !ride) ||
+      p.alt > 8 ||
+      p.inside ||
+      stage >= 2 ||
+      (stage === 0 && distance(player, start) < 0.19 && game.taken.length === 0 && !ride),
     canSee =
       !p.hidden &&
       !blind &&
       d < 1.38 &&
       Math.cos(Math.atan2(p.y - r.y, p.x - r.x) - r.angle) > 0.88 &&
       scannerClear(r, p, d);
-  const heard = p.alt<3 && !p.inside && !p.hidden && d < (ride ? 1.72 : p.running ? 0.82 : p.moving && !p.duck ? 0.23 : 0.106);
+  const heard =
+    p.alt < 3 &&
+    !p.inside &&
+    !p.hidden &&
+    d < (ride ? 1.72 : p.running ? 0.82 : p.moving && !p.duck ? 0.23 : 0.106);
   const trail = stage < 5 && trails.findLast((a) => distance(r, a) < (stage >= 3 ? 1.55 : 1.18));
   const lure = nearest(
     r,
@@ -561,7 +574,7 @@ function patrol(r, dt) {
   } else r.angle += dt;
   if (r.alert > 0 && !lure && d < 1.7) statusText = 'Machine pursuit';
   else if (canSee && !lure && !statusText) statusText = 'Scanning  ' + Math.round(r.lock * 100) + '%';
-  if (p.alt<6 && !p.inside && !p.hidden && p.immune <= 0 && d < (ride ? 0.174 : 0.122)) {
+  if (p.alt < 6 && !p.inside && !p.hidden && p.immune <= 0 && d < (ride ? 0.174 : 0.122)) {
     if (ride && ride.wear < 3) {
       ride.wear++;
       ride.impact = 0.65;
@@ -583,7 +596,7 @@ function tick(dt) {
   g.time += dt;
   g.heat -= dt;
   p.immune -= dt;
-  if(p.cloak>0)p.cloak=Math.max(0,p.cloak-dt);
+  if (p.cloak > 0) p.cloak = Math.max(0, p.cloak - dt);
   if (g.stage === 5 && (g.escape -= dt) <= 0) {
     lost(true);
     return;
@@ -593,7 +606,7 @@ function tick(dt) {
   const y = held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp') + stick.y;
   travel(dt, x, y);
   collectScrap();
-  if (p.moving && !p.inside && p.alt<2) {
+  if (p.moving && !p.inside && p.alt < 2) {
     if (p.running && (p.step -= dt) <= 0) {
       trails.push({ x: p.x, y: p.y, life: 3.3 });
       p.step = 0.075;

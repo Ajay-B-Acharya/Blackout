@@ -271,7 +271,14 @@ function modal(id, tag, title, body, closable = true, wide = false) {
     el.querySelector('.primary')?.focus({ preventScroll: true });
 }
 function closePanel() {
-  if (state==='atlas'||state==='kit'||state === 'pause' || state === 'shelter' || state === 'puzzle') resume();
+  if (
+    state === 'atlas' ||
+    state === 'kit' ||
+    state === 'pause' ||
+    state === 'shelter' ||
+    state === 'puzzle'
+  )
+    resume();
   else if (['guide', 'options', 'confirm'].includes(state)) from === 'pause' ? pause() : home();
 }
 function pause() {
@@ -301,7 +308,7 @@ function manual(tab = 0) {
     '<p>A rogue AI controls the industrial machines. Cut the five tower links in sequence and escape through the southwest gate. Each shutdown takes a system away from both sides.</p>' +
       info(
         'Move',
-        'WASD moves. Drag to look or use ← → to turn. L toggles mouse look. Scroll to zoom. Walk over supplies. K opens your kit. Craft a hook from two scrap. Press H by a building to climb, then H to rappel. Craft a glider for three scrap and press G on a roof. V blocks scans for 15 seconds every five minutes. Move quietly.',
+        'WASD moves. Drag to look or use ← → to turn. L toggles mouse look. Scroll to zoom. Walk over supplies. M opens the street plan. K opens your kit. Craft a hook from two scrap. Press H by a building to climb, then H to rappel. Craft a glider for three scrap and press G on a roof. V blocks scans for 15 seconds every five minutes. Move quietly. Hit a charging launcher with the EMP to prevent a strike.',
       ) +
       info(
         'Shift / C',
@@ -506,8 +513,8 @@ function finish() {
   saveData = null;
   write(slot, null);
   sound('pick');
-  attack=null;
-  player.cloak=0;
+  attack = null;
+  player.cloak = 0;
   playShot('ending', gate, winReport);
 }
 function winReport() {
@@ -517,8 +524,8 @@ function winReport() {
     'City escaped',
     '<p>The last machine falls. Beyond the gate, a voice comes through your helmet. “Thank you for carrying me out.”</p>' +
       info('Relay 06', 'Your suit  /  ONLINE') +
-      info('Evacuation',game.rescued+' escaped   ·   '+game.casualties+' lost')+
-      info('Buildings lost',String(game.ruins.length)) +
+      info('Evacuation', game.rescued + ' escaped   ·   ' + game.casualties + ' lost') +
+      info('Buildings lost', String(game.ruins.length)) +
       info('Run time', Math.floor(game.time / 60) + 'm ' + Math.floor(game.time % 60) + 's') +
       info('Retries', game.deaths) +
       '<div class="actions">' +
@@ -613,13 +620,14 @@ function hud() {
             ? 'Recover ' + itemNames[nearby.kind]
             : 'Tune signal';
   }
-  const traversal=kitHUD();
-  const entrance=doorNearby();
-  if(entrance)message='Enter '+entrance.name;
-  if(p.inside)message='Exit '+p.inside.name;
+  const traversal = kitHUD();
+  const entrance = doorNearby();
+  if (entrance) message = 'Enter ' + entrance.name;
+  if (p.inside) message = 'Exit ' + p.inside.name;
   if (ride) message = '';
-  if(traversal)setText('prompt',traversal);
-  else if (ride && Math.abs(ride.speed) > 0.14) setText('prompt', nearby ? 'Brake and exit to interact' : '');
+  if (traversal) setText('prompt', traversal);
+  else if (ride && Math.abs(ride.speed) > 0.14)
+    setText('prompt', nearby ? 'Brake and exit to interact' : '');
   else if (ride || (!message && !p.hidden && closeCar()))
     setText('prompt', '<kbd>F</kbd> ' + (ride ? 'Exit vehicle' : 'Drive vehicle'));
   else setText('prompt', message ? (message.includes('offline') ? '' : '<kbd>E</kbd> ') + message : '');
@@ -634,12 +642,21 @@ function hud() {
 function action(a) {
   if (!a) return;
   if (a !== 'sound') sound('ui');
-  if(a==='atlas' && (state==='play'||state==='kit'))return streetMap();
-  if(a==='kit' && state==='play')return fieldKit();
-  if(a.startsWith('make-'))return craft(a.slice(5));
-  if(a==='cloak'){resume();return camouflage()}
-  if(a==='glide'){resume();return launchGlider()}
-  if(a==='rope'){resume();return grapple()}
+  if (a === 'atlas' && (state === 'play' || state === 'kit')) return streetMap();
+  if (a === 'kit' && state === 'play') return fieldKit();
+  if (a.startsWith('make-')) return craft(a.slice(5));
+  if (a === 'cloak') {
+    resume();
+    return camouflage();
+  }
+  if (a === 'glide') {
+    resume();
+    return launchGlider();
+  }
+  if (a === 'rope') {
+    resume();
+    return grapple();
+  }
   if (a.startsWith('tab')) return manual(+a[3]);
   if (a.startsWith('inc') || a.startsWith('dec')) return adjust(+a[3], a[0] === 'i' ? 1 : -1);
   if (a.startsWith('pref')) {
@@ -733,7 +750,7 @@ addEventListener('keydown', (e) => {
     if (!e.repeat && ['Escape', 'Enter', 'Space'].includes(k)) skipShot();
     return;
   }
-  if(state==='atlas'&&k==='KeyM'&&!e.repeat)return resume();
+  if (state === 'atlas' && k === 'KeyM' && !e.repeat) return resume();
   if (k === 'Escape') {
     e.preventDefault();
     if (!e.repeat) state === 'play' ? pause() : closePanel();
@@ -764,11 +781,11 @@ addEventListener('keydown', (e) => {
             ?.catch(() => toast('Use drag to look around'));
         else toast('Use drag to look around');
       }
-      if(k==='KeyM')streetMap();
-      if(k==='KeyK')fieldKit();
-      if(k==='KeyV')camouflage();
-      if(k==='KeyG')launchGlider();
-      if(k==='KeyH')grapple();
+      if (k === 'KeyM') streetMap();
+      if (k === 'KeyK') fieldKit();
+      if (k === 'KeyV') camouflage();
+      if (k === 'KeyG') launchGlider();
+      if (k === 'KeyH') grapple();
       if (k === 'KeyF') vehicleKey();
       if (k === 'Space') jump();
       if (k === 'KeyX') pulse();

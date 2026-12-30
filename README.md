@@ -4,6 +4,23 @@ Open **BLACKOUT.html** in a WebGL 2 browser such as Chrome or Edge. The file inc
 
 ![On foot in Southbank with a patrol machine ahead](assets/gameplay-3d.jpg)
 
+## Rooftops and rescue
+
+Pick up the orange crates on foot. Two crates on the starting street give you enough scrap for the hook. Tap the field kit on the left or press **K** to craft reusable equipment. Your next checkpoint saves it.
+
+| Key | Action |
+| --- | --- |
+| M | Open the district map. Live positions disappear when Communications goes offline. |
+| E | Enter a marked building or leave it from inside. Each interior holds four scrap. |
+| K | Open the field kit. Its buttons also work on touch screens. |
+| H | Use the hook (two scrap) within 17 m of an intact building. Press again on the roof to rappel. |
+| G | Deploy the glider (three scrap) from a rooftop. Turn with A/D or drag. Hold W to dive and S to slow your descent. |
+| V | Hide from optical scanners for 15 seconds. The five-minute cooldown continues across checkpoint reloads. |
+
+Camouflage leaves sprint trails and noise detectable. When a launcher lights up, aim at the machine and use your EMP before the missile leaves. Otherwise, clear the target area. Missiles can hit the street or bring down buildings. Escape through the southwest gate to see the evacuation report.
+
+![Gliding between rooftops in Southbank](assets/glider.jpg)
+
 ## Graphics and camera
 
 Choose **Settings → Graphics** before starting or while paused. Every mode adjusts the 3D resolution as frame times change. Text, markers and touch controls stay at the browser's resolution.
@@ -45,13 +62,14 @@ Shelter actions and tower shutdowns save checkpoints in your current browser. Ke
 
 ## Source and tests
 
-Open index.html to use the source edition. The city and AI logic are in city.js, vehicles and movement in driving.js, 3D rendering in draw.js, and the interface, saves and audio in app.js. The renderer uses models.js for geometry, surfaces.js for materials and lighting, graphics.js for batching and quality, effects.js for weather and post-processing, and cinema.js for camera sequences. The runtime in assets/engine.js is built from Three.js via engine.mjs.
+Open index.html to use the source edition. The city and AI logic are in city.js, vehicles and movement in driving.js, 3D rendering in draw.js, and the interface, saves and audio in app.js. Districts and interiors are in districts.js, equipment in gear.js and missile attacks in siege.js. The renderer uses models.js for geometry, surfaces.js for materials and lighting, graphics.js for batching and quality, effects.js for weather and post-processing, and cinema.js for camera sequences. The runtime in assets/engine.js is built from Three.js via engine.mjs.
 
 With Chrome and Node.js installed, run `npm ci`, then `npm run build` to regenerate the standalone file. Run `npm test` for the source edition or `node campaign.test.cjs BLACKOUT.html` for the offline build. The automated campaign advances the simulation with a fixed random seed.
 
 Run these additional checks in Chrome with the network disabled by the test scripts.
 
 ```sh
+node features.test.cjs
 node cinema.test.cjs BLACKOUT.html
 node graphics.test.cjs street Auto BLACKOUT.html 140
 node graphics.test.cjs reflections High BLACKOUT.html 100

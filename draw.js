@@ -295,7 +295,7 @@ function buildings() {
   const panel = signs.map((s, i) => makeSign(s, '#dbba84', 6, 'SECTOR   /   0' + (i + 1)));
   for (const b of blocks) {
     const root = position(group(scene), b);
-    root.rotation.y=-(b.yaw||0);
+    root.rotation.y = -(b.yaw || 0);
     pieces.push(root);
     const n = centers.indexOf(nearest(b, centers)),
       w = b.l * 72,
@@ -377,7 +377,7 @@ function buildings() {
       }
     }
     blockDetails(root, b, h, w, l, ruin);
-    b.shell=root;
+    b.shell = root;
     collectStatic(root, b);
     bake(root);
   }
@@ -386,7 +386,7 @@ function streetFurniture() {
   const cable = [];
   for (let i = 0; i <= 10; i++)
     for (let j = 0; j <= 10; j++) {
-      if (avenueGap({x:i-.16,y:j+.156})<.19) continue;
+      if (avenueGap({ x: i - 0.16, y: j + 0.156 }) < 0.19) continue;
       const a = group(scene, j * BLOCK + 5.64, 0, -i * BLOCK + 5.8);
       pieces.push(a);
       const pole = '#283842';
@@ -410,7 +410,7 @@ function streetFurniture() {
             PI / 2;
         glow(a, -2.86, 5.24, 0.5, '#ff4026', 1.56, 0.72);
       }
-      if (j < 10 && avenueGap({x:i-.16,y:j+1.156})>=.19) {
+      if (j < 10 && avenueGap({ x: i - 0.16, y: j + 1.156 }) >= 0.19) {
         for (let k = 0; k < 2; k++)
           for (let s = 0; s < 12; s++)
             for (const u of [s / 12, (s + 1) / 12]) {
@@ -555,8 +555,11 @@ function character(hostile = false) {
       for (const { arm, elbow, i } of arms) {
         arm.rotation.x = !hostile && firing && i > 0 ? 1.31 : -swing * i - 0.27;
         arm.rotation.z = i * (0.09 + (air ? 0.65 : 0));
-        if(p.gliding){arm.rotation.x=2.44;arm.rotation.z=i*.24;}
-        if(p.line)arm.rotation.x=2.45+i*.46*Math.sin(worldTime*10);
+        if (p.gliding) {
+          arm.rotation.x = 2.44;
+          arm.rotation.z = i * 0.24;
+        }
+        if (p.line) arm.rotation.x = 2.45 + i * 0.46 * Math.sin(worldTime * 10);
         elbow.rotation.x = !hostile && firing && i > 0 ? 0.3 : run && striding ? 1.29 : 0.53;
       }
     },
@@ -564,36 +567,54 @@ function character(hostile = false) {
 }
 function scannerFan(root) {
   const n = 72;
-  const sheet = opacity => {
+  const sheet = (opacity) => {
     const g = new T.BufferGeometry();
-    g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(n*9),3));
-    const m = at(root,new T.Mesh(g,new T.MeshBasicMaterial({
-      color:0xff321b,transparent:true,opacity,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending
-    })));
-    m.frustumCulled=false;
+    g.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(n * 9), 3));
+    const m = at(
+      root,
+      new T.Mesh(
+        g,
+        new T.MeshBasicMaterial({
+          color: 0xff321b,
+          transparent: true,
+          opacity,
+          depthWrite: false,
+          side: T.DoubleSide,
+          blending: T.AdditiveBlending,
+        }),
+      ),
+    );
+    m.frustumCulled = false;
     return m;
   };
-  const cone=sheet(.054),ground=sheet(.108),ranges=new Float32Array(n+1);
-  return (o,h)=>{
-    cone.visible=ground.visible=game.stage<2 && !(o.stun>0);
+  const cone = sheet(0.054),
+    ground = sheet(0.108),
+    ranges = new Float32Array(n + 1);
+  return (o, h) => {
+    cone.visible = ground.visible = game.stage < 2 && !(o.stun > 0);
     if (!cone.visible) return;
-    const walls=blocks.filter(b=>Math.abs(b.x-o.x)<1.9 && Math.abs(b.y-o.y)<1.9);
-    const a=cone.geometry.attributes.position,b=ground.geometry.attributes.position;
-    for(let j=0;j<=n;j++){
-      const t=o.angle-.493+j*.986/n;
-      ranges[j]=Math.max(0,sightRange(o,Math.cos(t),Math.sin(t),1.38,walls)*BLOCK-.12);
+    const walls = blocks.filter((b) => Math.abs(b.x - o.x) < 1.9 && Math.abs(b.y - o.y) < 1.9);
+    const a = cone.geometry.attributes.position,
+      b = ground.geometry.attributes.position;
+    for (let j = 0; j <= n; j++) {
+      const t = o.angle - 0.493 + (j * 0.986) / n;
+      ranges[j] = Math.max(0, sightRange(o, Math.cos(t), Math.sin(t), 1.38, walls) * BLOCK - 0.12);
     }
     // Each strip ends at the nearer edge to avoid bridging corners.
-    for(let j=0;j<n;j++){
-      const d=Math.min(ranges[j],ranges[j+1]),i=j*3;
-      a.setXYZ(i,0,h,-Math.min(2.43,d)); b.setXYZ(i,0,.045,0);
-      for(let k=0;k<2;k++){
-        const t=-.493+(j+k)*.986/n,x=d*Math.sin(t),z=-d*Math.cos(t);
-        a.setXYZ(i+1+k,x,Math.max(.05,h*(1-d/49.7)),z);
-        b.setXYZ(i+1+k,x,.045,z);
+    for (let j = 0; j < n; j++) {
+      const d = Math.min(ranges[j], ranges[j + 1]),
+        i = j * 3;
+      a.setXYZ(i, 0, h, -Math.min(2.43, d));
+      b.setXYZ(i, 0, 0.045, 0);
+      for (let k = 0; k < 2; k++) {
+        const t = -0.493 + ((j + k) * 0.986) / n,
+          x = d * Math.sin(t),
+          z = -d * Math.cos(t);
+        a.setXYZ(i + 1 + k, x, Math.max(0.05, h * (1 - d / 49.7)), z);
+        b.setXYZ(i + 1 + k, x, 0.045, z);
       }
     }
-    a.needsUpdate=b.needsUpdate=true;
+    a.needsUpdate = b.needsUpdate = true;
   };
 }
 function mech(i) {
@@ -659,16 +680,16 @@ function mech(i) {
     legs.push({ hip, joint, claw, s, footprint });
     for (const part of [claw, hip, joint]) bake(part, 'steel');
   }
-  for(const s of [-1,1]){
-    const pod=box(hull,iron,s*3.31,1.82,.25,1.32,1.15,2.94);
-    pod.rotation.x=.19;
-    for(const j of [-1,1]){
-      tube(hull,dark,s*3.31+j*.31,2.09,-1.25,.28,.34).rotation.x=PI*.5;
-      tube(hull,'!#ff4c29',s*3.31+j*.31,2.09,-1.46,.14,.12).rotation.x=PI*.5;
+  for (const s of [-1, 1]) {
+    const pod = box(hull, iron, s * 3.31, 1.82, 0.25, 1.32, 1.15, 2.94);
+    pod.rotation.x = 0.19;
+    for (const j of [-1, 1]) {
+      tube(hull, dark, s * 3.31 + j * 0.31, 2.09, -1.25, 0.28, 0.34).rotation.x = PI * 0.5;
+      tube(hull, '!#ff4c29', s * 3.31 + j * 0.31, 2.09, -1.46, 0.14, 0.12).rotation.x = PI * 0.5;
     }
   }
   bake(hull, 'steel');
-  const charge=glow(hull,0,2.1,-.7,'#ffa441',9,1);
+  const charge = glow(hull, 0, 2.1, -0.7, '#ffa441', 9, 1);
   const sparks = glow(hull, 0, 0.9, 0, '#4cffff', 15, 1);
   const fan = scannerFan(root);
   return {
@@ -679,12 +700,12 @@ function mech(i) {
       const stride = Math.sin(o.walk * 0.596);
       hull.position.y = 8 + 0.23 * Math.abs(stride);
       hull.rotation.z = stride * 0.039;
-      charge.visible=attack?.bot===o&&attack.age<1.26;
-      if(charge.visible)charge.material.opacity=.55+attack.age*.67;
+      charge.visible = attack?.bot === o && attack.age < 1.26;
+      if (charge.visible) charge.material.opacity = 0.55 + attack.age * 0.67;
       sparks.visible = o.stun > 0;
       sparks.material.opacity = 0.73 + 0.27 * Math.sin(worldTime * 40);
       hull.rotation.x = o.stun > 0 ? -0.29 : 0;
-      fan(o,hull.position.y);
+      fan(o, hull.position.y);
       for (const { hip, joint, claw, s, footprint } of legs) {
         hip.rotation.x = stride * s * 0.31;
         joint.rotation.x = -s * stride * 0.22;
@@ -910,9 +931,9 @@ function cameraRig(dt) {
   const a = heading,
     u = Math.sin(a),
     v = Math.cos(a);
-  const arm = (player.gliding?8.5:ride ? 8.25 : 4.68) + camOffset,
+  const arm = (player.gliding ? 8.5 : ride ? 8.25 : 4.68) + camOffset,
     shoulder = ride ? 0 : 0.57;
-  const height = (player.gliding?1.98:ride ? 1.77 : player.duck ? 1.025 : 1.31) + (player.alt || 0);
+  const height = (player.gliding ? 1.98 : ride ? 1.77 : player.duck ? 1.025 : 1.31) + (player.alt || 0);
   const x = player.y * BLOCK,
     z = -player.x * BLOCK,
     co = Math.cos(tilt);
@@ -921,14 +942,15 @@ function cameraRig(dt) {
   let scale = 1;
   for (let i = 1; i < 25; i++) {
     const k = i / 24;
-    const cx=-(z+dz*k)/BLOCK,cy=(x+dx*k)/BLOCK;
-    if (player.inside ? roomWall(cx,cy,.014) : wallAt(cx,cy,player.alt+.6,.011)) {
+    const cx = -(z + dz * k) / BLOCK,
+      cy = (x + dx * k) / BLOCK;
+    if (player.inside ? roomWall(cx, cy, 0.014) : wallAt(cx, cy, player.alt + 0.6, 0.011)) {
       scale = Math.max(0.07, (i - 1.5) / 24);
       break;
     }
   }
-  const h = Math.max(player.alt+.32, height + Math.sin(tilt) * arm * scale);
-  camera.position.set(x + dx * scale, player.inside?Math.min(3.68,h):h, z + dz * scale);
+  const h = Math.max(player.alt + 0.32, height + Math.sin(tilt) * arm * scale);
+  camera.position.set(x + dx * scale, player.inside ? Math.min(3.68, h) : h, z + dz * scale);
   camera.rotation.order = 'YXZ';
   camera.rotation.y = -a;
   camera.rotation.x = -tilt + 0.081;
@@ -986,10 +1008,13 @@ function updateMarkers() {
   c.translate(-p.y * sc, p.x * sc);
   c.fillStyle = '#344854';
   c.fillRect(-7, -447, 454, 454);
-  traceAvenues(c,sc,[[.36,'#94c3bd'],[.285,'#466363']]);
+  traceAvenues(c, sc, [
+    [0.36, '#94c3bd'],
+    [0.285, '#466363'],
+  ]);
   for (const b of blocks) {
-    c.fillStyle = b.fallen?'#563837':b.venue?'#805638':'#101e28';
-    drawLot(c,b,sc);
+    c.fillStyle = b.fallen ? '#563837' : b.venue ? '#805638' : '#101e28';
+    drawLot(c, b, sc);
   }
   function dot(o, col, r) {
     c.beginPath();

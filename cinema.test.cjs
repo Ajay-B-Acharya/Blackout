@@ -51,13 +51,17 @@ const { chromium } = require('playwright'),
       Object.assign(player, gate);
       finish();
     });
-    await page.waitForFunction(()=>shot?.elapsed>2.64,null,{timeout:14000});
+    await page.waitForFunction(() => shot?.elapsed > 2.64, null, { timeout: 14000 });
     await snap('finale');
-    await page.waitForFunction(()=>shot?.elapsed>6.39,null,{timeout:14000});
-    assert.ok(await page.evaluate(()=>finale.eye.visible && $('caption').textContent.includes('SUIT')));
+    await page.waitForFunction(() => shot?.elapsed > 6.39, null, { timeout: 14000 });
+    assert.ok(
+      await page.evaluate(() => finale.eye.visible && $('caption').textContent.includes('SUIT')),
+    );
     await snap('signal');
     await page.waitForFunction(() => state === 'win', null, { timeout: 14000 });
-    assert.ok(await page.evaluate(()=>!finale.root.visible && $('panel').textContent.includes('Relay 06')));
+    assert.ok(
+      await page.evaluate(() => !finale.root.visible && $('panel').textContent.includes('Relay 06')),
+    );
     await page.click('[data-action=home]');
     await page.click('[data-action=new]');
     await page.keyboard.press('Escape');

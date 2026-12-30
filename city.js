@@ -486,7 +486,7 @@ function patrol(r, dt) {
     p = player,
     d = distance(p, r);
   const blind =
-      p.alt>8 || p.inside || stage >= 2 || (stage === 0 && distance(player, start) < 0.19 && game.taken.length === 0 && !ride),
+      (p.cloak>0&&!ride) || p.alt>8 || p.inside || stage >= 2 || (stage === 0 && distance(player, start) < 0.19 && game.taken.length === 0 && !ride),
     canSee =
       !p.hidden &&
       !blind &&
@@ -573,6 +573,7 @@ function tick(dt) {
   g.time += dt;
   g.heat -= dt;
   p.immune -= dt;
+  if(p.cloak>0)p.cloak=Math.max(0,p.cloak-dt);
   if (g.stage === 5 && (g.escape -= dt) <= 0) {
     lost(true);
     return;

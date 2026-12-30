@@ -1003,8 +1003,8 @@ kbd {
 
 #kitButton {
  position:absolute;left:24px;top:129px;
- padding:9px 13px;background:var(--glass);border:1px solid var(--line);
- color:#ffc38b;font:12px var(--mono);pointer-events:auto;cursor:pointer;
+ padding:9px 13px;line-height:1.7;text-align:left;background:var(--glass);border:1px solid var(--line);
+ color:#ffc38b;font:12px/1.65 var(--mono);pointer-events:auto;cursor:pointer;
 }
 #kitButton:hover{border-color:var(--orange)}
 @media (pointer:coarse),(max-width:700px){

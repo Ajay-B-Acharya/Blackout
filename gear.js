@@ -21,6 +21,7 @@ function fieldKit(){
  }
  if(game.hook)html+=btn('rope',player.roof?'H   /   Rappel':'H   /   Grapple nearby roof','play');
  if(game.glider&&player.roof)html+=btn('glide','G   /   Launch glider','play',true);
+ html+=btn('cloak','V   /   Camouflage   ·   '+cloakStatus(),'play');
  modal('kit','Workshop   /   '+game.scrap+' scrap','Field kit',html+'<div class="actions">'+btn('resume','Return','back')+'</div>');
 }
 function craft(id){
@@ -31,7 +32,7 @@ function craft(id){
 }
 function kitHUD(){
  const p=player;
- setText('kitButton','K  /  KIT &nbsp; '+game.scrap+' SCRAP');
+ setText('kitButton','K  /  KIT &nbsp; '+game.scrap+' SCRAP<br>V   /   '+cloakStatus());
  if(p.line)return p.line.down?'Descending':'Grappling';
  if(p.gliding)return 'Glider   /   '+Math.ceil(p.alt)+' m';
  if(p.roof)return game.glider?'G glide   /   H rappel':'Roof   /   H rappel';
@@ -107,6 +108,7 @@ function traverse(dt,x,y){
 let hookLine;
 function drawKit(){
  showGlider();
+ showCloak();
  const p=player;
  if(!hookLine)hookLine=box(scene,'!#ffce7a',0,0,0,.037,1,.037);
  hookLine.visible=!!p.line;
@@ -188,4 +190,53 @@ function showGlider(){
    wing.rotation.set(-p.vz*.032,-heading,-p.gliding.bank*.47,'YXZ');
    wing.scale.x=Math.min(1,.03+p.gliding.time*3.4);
  }
+}
+
+function cloakSeconds(){
+ return Math.max(0,Math.ceil(((game.cloakUntil||0)-Date.now())/1000));
+}
+function cloakStatus(){
+ if(player.cloak>0)return 'HIDDEN  '+Math.ceil(player.cloak)+'s';
+ const sec=cloakSeconds();
+ return sec?'CAMO  '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):'CAMO READY';
+}
+function camouflage(){
+ if(ride||player.hidden)return toast('Activate camouflage on foot');
+ if(cloakSeconds())return toast(cloakStatus());
+ player.cloak=15;
+ game.cloakUntil=Date.now()+300000;
+ if(saveData){saveData.cloakUntil=game.cloakUntil;write(slot,saveData)}
+ for(const r of robots)r.lock=0;
+ toast('Camouflage   /   Scanners blocked for 15s   ·   Stay quiet');
+ sound('lure');
+}
+let hologram;
+function showCloak(){
+ const enabled=player.cloak>0&&!ride;
+ if(!hologram&&enabled){
+   hologram=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,uniforms:{phase:{value:0}},
+    vertexShader:`varying float rim;varying float h;
+      void main(){
+        vec4 mv=modelViewMatrix*vec4(position,1.);
+        rim=1.-abs(dot(normalize(normalMatrix*normal),normalize(mv.xyz)));
+        h=(modelMatrix*vec4(position,1.)).y;
+        gl_Position=projectionMatrix*mv;
+      }`,
+    fragmentShader:`uniform float phase;varying float rim;varying float h;
+      void main(){
+        float wave=smoothstep(.55,1.,sin(h*61.-phase));
+        gl_FragColor=vec4(.04,.82,.91,.042+.32*rim*rim+.093*wave);
+        #include <colorspace_fragment>
+      }`
+   });
+ }
+ if(hologram)hologram.uniforms.phase.value=settings.reduced?0:worldTime*8;
+ if(!!hero.cloaked===enabled)return;
+ hero.cloaked=enabled;
+ hero.root.traverse(m=>{
+  if(!m.isMesh)return;
+  if(enabled){m.userData.normalFinish=m.material;m.material=hologram}
+  else if(m.userData.normalFinish)m.material=m.userData.normalFinish;
+ });
 }

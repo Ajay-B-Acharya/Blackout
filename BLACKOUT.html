@@ -1014,8 +1014,8 @@ kbd {
 
 #kitButton {
  position:absolute;left:24px;top:129px;
- padding:9px 13px;background:var(--glass);border:1px solid var(--line);
- color:#ffc38b;font:12px var(--mono);pointer-events:auto;cursor:pointer;
+ padding:9px 13px;line-height:1.7;text-align:left;background:var(--glass);border:1px solid var(--line);
+ color:#ffc38b;font:12px/1.65 var(--mono);pointer-events:auto;cursor:pointer;
 }
 #kitButton:hover{border-color:var(--orange)}
 @media (pointer:coarse),(max-width:700px){
@@ -1558,7 +1558,7 @@ function patrol(r, dt) {
     p = player,
     d = distance(p, r);
   const blind =
-      p.alt>8 || p.inside || stage >= 2 || (stage === 0 && distance(player, start) < 0.19 && game.taken.length === 0 && !ride),
+      (p.cloak>0&&!ride) || p.alt>8 || p.inside || stage >= 2 || (stage === 0 && distance(player, start) < 0.19 && game.taken.length === 0 && !ride),
     canSee =
       !p.hidden &&
       !blind &&
@@ -1645,6 +1645,7 @@ function tick(dt) {
   g.time += dt;
   g.heat -= dt;
   p.immune -= dt;
+  if(p.cloak>0)p.cloak=Math.max(0,p.cloak-dt);
   if (g.stage === 5 && (g.escape -= dt) <= 0) {
     lost(true);
     return;
@@ -6087,6 +6088,7 @@ function fieldKit(){
  }
  if(game.hook)html+=btn('rope',player.roof?'H   /   Rappel':'H   /   Grapple nearby roof','play');
  if(game.glider&&player.roof)html+=btn('glide','G   /   Launch glider','play',true);
+ html+=btn('cloak','V   /   Camouflage   ·   '+cloakStatus(),'play');
  modal('kit','Workshop   /   '+game.scrap+' scrap','Field kit',html+'<div class="actions">'+btn('resume','Return','back')+'</div>');
 }
 function craft(id){
@@ -6097,7 +6099,7 @@ function craft(id){
 }
 function kitHUD(){
  const p=player;
- setText('kitButton','K  /  KIT &nbsp; '+game.scrap+' SCRAP');
+ setText('kitButton','K  /  KIT &nbsp; '+game.scrap+' SCRAP<br>V   /   '+cloakStatus());
  if(p.line)return p.line.down?'Descending':'Grappling';
  if(p.gliding)return 'Glider   /   '+Math.ceil(p.alt)+' m';
  if(p.roof)return game.glider?'G glide   /   H rappel':'Roof   /   H rappel';
@@ -6173,6 +6175,7 @@ function traverse(dt,x,y){
 let hookLine;
 function drawKit(){
  showGlider();
+ showCloak();
  const p=player;
  if(!hookLine)hookLine=box(scene,'!#ffce7a',0,0,0,.037,1,.037);
  hookLine.visible=!!p.line;
@@ -6254,6 +6257,55 @@ function showGlider(){
    wing.rotation.set(-p.vz*.032,-heading,-p.gliding.bank*.47,'YXZ');
    wing.scale.x=Math.min(1,.03+p.gliding.time*3.4);
  }
+}
+
+function cloakSeconds(){
+ return Math.max(0,Math.ceil(((game.cloakUntil||0)-Date.now())/1000));
+}
+function cloakStatus(){
+ if(player.cloak>0)return 'HIDDEN  '+Math.ceil(player.cloak)+'s';
+ const sec=cloakSeconds();
+ return sec?'CAMO  '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'):'CAMO READY';
+}
+function camouflage(){
+ if(ride||player.hidden)return toast('Activate camouflage on foot');
+ if(cloakSeconds())return toast(cloakStatus());
+ player.cloak=15;
+ game.cloakUntil=Date.now()+300000;
+ if(saveData){saveData.cloakUntil=game.cloakUntil;write(slot,saveData)}
+ for(const r of robots)r.lock=0;
+ toast('Camouflage   /   Scanners blocked for 15s   ·   Stay quiet');
+ sound('lure');
+}
+let hologram;
+function showCloak(){
+ const enabled=player.cloak>0&&!ride;
+ if(!hologram&&enabled){
+   hologram=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,uniforms:{phase:{value:0}},
+    vertexShader:`varying float rim;varying float h;
+      void main(){
+        vec4 mv=modelViewMatrix*vec4(position,1.);
+        rim=1.-abs(dot(normalize(normalMatrix*normal),normalize(mv.xyz)));
+        h=(modelMatrix*vec4(position,1.)).y;
+        gl_Position=projectionMatrix*mv;
+      }`,
+    fragmentShader:`uniform float phase;varying float rim;varying float h;
+      void main(){
+        float wave=smoothstep(.55,1.,sin(h*61.-phase));
+        gl_FragColor=vec4(.04,.82,.91,.042+.32*rim*rim+.093*wave);
+        #include <colorspace_fragment>
+      }`
+   });
+ }
+ if(hologram)hologram.uniforms.phase.value=settings.reduced?0:worldTime*8;
+ if(!!hero.cloaked===enabled)return;
+ hero.cloaked=enabled;
+ hero.root.traverse(m=>{
+  if(!m.isMesh)return;
+  if(enabled){m.userData.normalFinish=m.material;m.material=hologram}
+  else if(m.userData.normalFinish)m.material=m.userData.normalFinish;
+ });
 }
 </script>
     <script>'use strict';
@@ -8974,7 +9026,7 @@ function manual(tab = 0) {
     '<p>A rogue AI controls the industrial machines. Cut the five tower links in sequence and escape through the southwest gate. Each shutdown takes a system away from both sides.</p>' +
       info(
         'Move',
-        'WASD moves. Drag to look or use ← → to turn. L toggles mouse look. Scroll to zoom. Walk over supplies. K opens your kit. Craft a hook from two scrap. Press H by a building to climb, then H to rappel. Craft a glider for three scrap and press G on a roof.',
+        'WASD moves. Drag to look or use ← → to turn. L toggles mouse look. Scroll to zoom. Walk over supplies. K opens your kit. Craft a hook from two scrap. Press H by a building to climb, then H to rappel. Craft a glider for three scrap and press G on a roof. V blocks scans for 15 seconds every five minutes. Move quietly.',
       ) +
       info(
         'Shift / C',
@@ -9304,6 +9356,7 @@ function action(a) {
   if (a !== 'sound') sound('ui');
   if(a==='kit' && state==='play')return fieldKit();
   if(a.startsWith('make-'))return craft(a.slice(5));
+  if(a==='cloak'){resume();return camouflage()}
   if(a==='glide'){resume();return launchGlider()}
   if(a==='rope'){resume();return grapple()}
   if (a.startsWith('tab')) return manual(+a[3]);
@@ -9430,6 +9483,7 @@ addEventListener('keydown', (e) => {
         else toast('Use drag to look around');
       }
       if(k==='KeyK')fieldKit();
+      if(k==='KeyV')camouflage();
       if(k==='KeyG')launchGlider();
       if(k==='KeyH')grapple();
       if (k === 'KeyF') vehicleKey();

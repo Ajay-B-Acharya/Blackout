@@ -23,6 +23,10 @@ Camouflage leaves sprint trails and noise detectable. When a launcher lights up,
 
 ![Gliding between rooftops in Southbank](assets/glider.jpg)
 
+## Sound
+
+Settings has separate **Ambience** and **Effects** levels. The speaker button mutes the whole mix. Audio starts on interaction. Listen for the direction of heavy machine steps and missile launches. Buildings muffle outside sound. The original rain, night, boots, engine and debris clips were generated with OpenAI Sound and encoded as MP3 in assets/audio-bank.js for offline playback.
+
 ## Graphics and camera
 
 Choose **Settings → Graphics** before starting or while paused. Every mode adjusts the 3D resolution as frame times change. Text, markers and touch controls stay at the browser's resolution.
@@ -64,7 +68,7 @@ Shelter actions and tower shutdowns save checkpoints in your current browser. Ke
 
 ## Source and tests
 
-Open index.html to use the source edition. The city and AI logic are in city.js, vehicles and movement in driving.js, 3D rendering in draw.js, and the interface, saves and audio in app.js. Districts and interiors are in districts.js, equipment in gear.js and missile attacks in siege.js. The renderer uses people.js for the agent, hunters and evacuees, vehicles.js for the coupes and wagons, models.js for city geometry, surfaces.js for materials and lighting, graphics.js for batching and quality, effects.js for weather and post-processing, and cinema.js for camera sequences. The runtime in assets/engine.js is built from Three.js via engine.mjs.
+Open index.html to use the source edition. The city and AI logic are in city.js, vehicles and movement in driving.js, 3D rendering in draw.js, and the interface and saves in app.js, the Web Audio mixer in audio.js. Districts and interiors are in districts.js, equipment in gear.js and missile attacks in siege.js. The renderer uses people.js for the agent, hunters and evacuees, vehicles.js for the coupes and wagons, models.js for city geometry, surfaces.js for materials and lighting, graphics.js for batching and quality, effects.js for weather and post-processing, and cinema.js for camera sequences. The runtime in assets/engine.js is built from Three.js via engine.mjs.
 
 With Chrome and Node.js installed, run `npm ci`, then `npm run build` to regenerate the standalone file. Run `npm test` for the source edition or `node campaign.test.cjs BLACKOUT.html` for the offline build. The automated campaign advances the simulation with a fixed random seed.
 

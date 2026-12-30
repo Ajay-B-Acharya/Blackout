@@ -1045,3 +1045,12 @@ kbd {
 #panel .workshop p {
   margin: 0 0 6px;
 }
+.volume {
+  display: grid;
+  grid-template-columns: 76px 1fr 46px;
+  align-items: center;
+  padding: 6px 10px;
+  gap: 10px;
+}
+.volume input { width: 100%; min-width: 0; accent-color: var(--teal); cursor: pointer; touch-action: none; }
+.volume output { text-align: right; font: 13px var(--mono); }

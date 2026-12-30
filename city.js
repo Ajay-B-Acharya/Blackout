@@ -621,14 +621,12 @@ function tick(dt) {
     for (let i = arr.length - 1; i >= 0; i--) if ((arr[i].life -= dt) <= 0) arr.splice(i, 1);
   statusText = '';
   for (const h of thieves) runHunter(h, dt);
-  let rumble = 0;
   for (const r of robots) {
     const step = Math.floor((r.walk * 0.45) / Math.PI);
     patrol(r, dt);
     if (p.hp === 0) return;
-    if (Math.floor((r.walk * 0.45) / Math.PI) !== step && distance(p, r) < 1.7) rumble++;
+    if (Math.floor((r.walk * 0.45) / Math.PI) !== step && distance(p, r) < 2.4) sound('step', r);
   }
   siege(dt);
-  if (rumble) sound('step');
   updateNavigation();
 }

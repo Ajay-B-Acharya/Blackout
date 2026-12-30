@@ -65,7 +65,7 @@ function chooseSiege() {
 function detonate(a) {
   const b = a.block,
     p = player;
-  sound('down');
+  sound('blast', a.target);
   if (b) {
     game.ruins.push(b.seed);
     b.fallen = true;
@@ -129,6 +129,10 @@ function siege(dt) {
     }
     attack = null;
     return;
+  }
+  if (a.age >= 1.26 && !a.launched) {
+    a.launched = true;
+    sound('launch', a.origin);
   }
   if (a.age < a.impact) {
     statusText =

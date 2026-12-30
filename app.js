@@ -73,6 +73,8 @@ const settings = {
   movies: true,
   graphics: 'Auto',
   audio: true,
+  ambience: 80,
+  effects: 85,
   reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
   assist: false,
   ...read(config),
@@ -82,31 +84,6 @@ function save() {
   saveData = JSON.parse(JSON.stringify(game));
   for (const h of thieves) if (h.loot) saveData.stashes.push({ x: h.home.x, y: h.home.y, kind: h.loot });
   write(slot, saveData);
-}
-function sound(type) {
-  if (!settings.audio || !window.AudioContext) return;
-  ac ??= new AudioContext();
-  if (ac.state === 'suspended') ac.resume();
-  let [f, to, d, v] = {
-    zap: [1580, 43, 0.38, 0.092],
-    ui: [480, 230, 0.065, 0.035],
-    pick: [780, 1410, 0.16, 0.065],
-    lure: [240, 1300, 0.38, 0.06],
-    down: [290, 29, 0.84, 0.095],
-    hit: [120, 32, 0.32, 0.13],
-    step: [50, 24, 0.22, 0.05],
-  }[type];
-  const osc = ac.createOscillator(),
-    amp = ac.createGain(),
-    now = ac.currentTime;
-  osc.type = type === 'hit' || type === 'down' ? 'sawtooth' : 'sine';
-  osc.frequency.value = f;
-  osc.frequency.exponentialRampToValueAtTime(to, now + d);
-  amp.gain.setValueAtTime(v, now);
-  amp.gain.exponentialRampToValueAtTime(0.0001, now + d);
-  osc.connect(amp).connect(ac.destination);
-  osc.start();
-  osc.stop(now + d);
 }
 function wordmark() {
   const el = $('wordmark'),
@@ -386,7 +363,7 @@ function options() {
     [
       ['graphics', 'Graphics'],
       ['movies', 'Cinematics'],
-      ['audio', 'Sound effects'],
+      ['audio', 'Game audio'],
       ['reduced', 'Reduced motion'],
       ['assist', 'Slower patrols'],
     ]
@@ -401,6 +378,10 @@ function options() {
           '</span></button>',
       )
       .join('') +
+      ['ambience', 'effects'].map(k =>
+        '<label class="volume">' + (k === 'effects' ? 'Effects' : 'Ambience') +
+        '<input type="range" data-volume="' + k + '" value="' + settings[k] +
+        '" min="0" max="100"><output>' + settings[k] + '%</output></label>').join('') +
       '<p>Auto adjusts graphics to your device. Reduced motion skips camera sequences. Slower patrols reduce machine speed by 30%.</p><div class="actions">' +
       btn('close', 'Back', 'back', true) +
       '</div>',
@@ -664,6 +645,8 @@ function action(a) {
     settings[key] =
       key === 'graphics' ? modes[(modes.indexOf(settings.graphics) + 1) % 4] : !settings[key];
     write(config, settings);
+    if (key === 'audio') openAudio();
+    updateAudio();
     options();
     toolbar();
     weather();
@@ -731,6 +714,15 @@ function action(a) {
       break;
   }
 }
+document.addEventListener('input', e => {
+  const key = e.target.dataset.volume;
+  if (!key) return;
+  settings[key] = e.target.valueAsNumber;
+  e.target.nextElementSibling.textContent = settings[key] + '%';
+  openAudio();
+  updateAudio();
+  write(config, settings);
+});
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-action]');
   if (b) action(b.dataset.action);
@@ -804,7 +796,7 @@ addEventListener('keydown', (e) => {
   } else if (k === 'Enter' && !e.repeat && e.target.tagName !== 'BUTTON')
     $('panel').querySelector('.primary')?.click();
   else if (k === 'Tab') {
-    const list = [...$('panel').querySelectorAll('button')],
+    const list = [...$('panel').querySelectorAll('button,input')],
       n = list.indexOf(document.activeElement);
     if (n < 0 || (n === list.length - 1 && !e.shiftKey) || (n === 0 && e.shiftKey)) {
       e.preventDefault();

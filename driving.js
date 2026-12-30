@@ -193,7 +193,9 @@ function travel(dt, x, y) {
       oy = p.y;
     if (!solid(p.x + p.dx * dt, p.y, 0.014)) p.x += p.dx * dt;
     if (!solid(p.x, p.y + p.dy * dt, 0.014)) p.y += p.dy * dt;
+    const stride = Math.floor(p.walk / Math.PI);
     p.walk += Math.hypot(p.x - ox, p.y - oy) * BLOCK * (p.running ? 1.92 : 2.93);
+    if (!p.alt && Math.floor(p.walk / Math.PI) !== stride) sound('boot');
     p.face += wrapAngle(Math.atan2(p.dy, p.dx) - p.face) * (1 - Math.exp(-dt * 17));
     if (ox === p.x && oy === p.y) p.moving = p.running = false;
   }
@@ -243,30 +245,6 @@ function setupLook() {
   el.onwheel = (e) => (camOffset = clamp(camOffset + Math.sign(e.deltaY) * 0.55, -1.6, 3.5));
 }
 setupLook();
-let motor;
-function updateAudio() {
-  if (!ac) return;
-  if (ride && settings.audio && state === 'play') {
-    if (!motor) {
-      const wave = ac.createOscillator(),
-        gain = ac.createGain(),
-        filter = ac.createBiquadFilter();
-      wave.type = 'sawtooth';
-      filter.type = 'lowpass';
-      filter.frequency.value = 180;
-      wave.connect(filter).connect(gain).connect(ac.destination);
-      wave.start();
-      motor = { wave, gain };
-    }
-    const rpm = Math.abs(ride.speed);
-    motor.wave.frequency.setTargetAtTime(29 + rpm * 84, ac.currentTime, 0.07);
-    motor.gain.gain.setTargetAtTime(0.035 + rpm * 0.05, ac.currentTime, 0.05);
-  } else if (motor) {
-    motor.wave.stop();
-    motor = null;
-  }
-}
-
 // The emitter locks to a visible machine near the center of the view.
 let firing = null;
 function targetBot() {

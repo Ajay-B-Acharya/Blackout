@@ -1,0 +1,35 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+(async () => {
+  const browser = await chromium.launch({channel:'chrome'});
+  try {
+    const page = await browser.newPage({offline:true, viewport:{width:1366,height:768}});
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(require('node:url').pathToFileURL(require('node:path').resolve(process.argv[2] || 'BLACKOUT.html')).href);
+    const click = a => page.click('[data-action="'+a+'"]');
+    await click('options');
+    await click('prefmovies');
+    await page.waitForFunction(() => mix && Object.keys(mix.samples).length === 5 && ac.state === 'running');
+    await page.locator('[data-volume=ambience]').press('Home');
+    await page.waitForFunction(() => mix.ambience.gain.value < 0.001);
+    await page.locator('[data-volume=ambience]').press('End');
+    await click('close');
+    await click('new');
+    await page.waitForFunction(() => state === 'play' && renderer);
+    await page.evaluate(() => {
+      sound('boot');
+      for (const effect of ['step','launch','blast']) sound(effect, robots[0]);
+    });
+    await page.keyboard.press('f');
+    await page.waitForFunction(() => mix.loops.engine.level.gain.value > 0.36);
+    await click('sound');
+    await page.waitForFunction(() => mix.master.gain.value < 0.001);
+    await click('sound');
+    await page.waitForFunction(() => mix.master.gain.value > 0.99);
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => mix.loops.engine.level.gain.value < 0.001);
+    assert.deepEqual(errors, []);
+    console.log('Offline audio, vehicle, mute, sliders and pause passed');
+  } finally {await browser.close();}
+})();

@@ -557,6 +557,40 @@ function character(hostile = false) {
     },
   };
 }
+function scannerFan(root) {
+  const n = 72;
+  const sheet = opacity => {
+    const g = new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(new Float32Array(n*9),3));
+    const m = at(root,new T.Mesh(g,new T.MeshBasicMaterial({
+      color:0xff321b,transparent:true,opacity,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending
+    })));
+    m.frustumCulled=false;
+    return m;
+  };
+  const cone=sheet(.054),ground=sheet(.108),ranges=new Float32Array(n+1);
+  return (o,h)=>{
+    cone.visible=ground.visible=game.stage<2 && !(o.stun>0);
+    if (!cone.visible) return;
+    const walls=blocks.filter(b=>Math.abs(b.x-o.x)<1.9 && Math.abs(b.y-o.y)<1.9);
+    const a=cone.geometry.attributes.position,b=ground.geometry.attributes.position;
+    for(let j=0;j<=n;j++){
+      const t=o.angle-.493+j*.986/n;
+      ranges[j]=Math.max(0,sightRange(o,Math.cos(t),Math.sin(t),1.38,walls)*BLOCK-.12);
+    }
+    // Each strip ends at the nearer edge to avoid bridging corners.
+    for(let j=0;j<n;j++){
+      const d=Math.min(ranges[j],ranges[j+1]),i=j*3;
+      a.setXYZ(i,0,h,-Math.min(2.43,d)); b.setXYZ(i,0,.045,0);
+      for(let k=0;k<2;k++){
+        const t=-.493+(j+k)*.986/n,x=d*Math.sin(t),z=-d*Math.cos(t);
+        a.setXYZ(i+1+k,x,Math.max(.05,h*(1-d/49.7)),z);
+        b.setXYZ(i+1+k,x,.045,z);
+      }
+    }
+    a.needsUpdate=b.needsUpdate=true;
+  };
+}
 function mech(i) {
   const root = group(scene),
     hull = group(root, 0, 8, 0);
@@ -622,42 +656,7 @@ function mech(i) {
   }
   bake(hull, 'steel');
   const sparks = glow(hull, 0, 0.9, 0, '#4cffff', 15, 1);
-  const beam = shape(
-    root,
-    new T.ConeGeometry(1, 1, 28, 1, true),
-    new T.MeshBasicMaterial({
-      color: 0xff2110,
-      transparent: true,
-      opacity: 0.035,
-      depthWrite: false,
-      side: T.DoubleSide,
-      blending: T.AdditiveBlending,
-    }),
-    0,
-    4,
-    -19,
-    17,
-    35,
-    4.4,
-  );
-  beam.rotation.x = 1.34;
-  const sector = shape(
-    root,
-    new T.CylinderGeometry(1, 1, 0.009, 32, 1, false, PI - 0.493, 0.986),
-    new T.MeshBasicMaterial({
-      color: 0xff331e,
-      transparent: true,
-      opacity: 0.117,
-      depthWrite: false,
-      blending: T.AdditiveBlending,
-    }),
-    0,
-    0.045,
-    0,
-    49,
-    1,
-    49,
-  );
+  const fan = scannerFan(root);
   return {
     root,
     step(o) {
@@ -669,7 +668,7 @@ function mech(i) {
       sparks.visible = o.stun > 0;
       sparks.material.opacity = 0.73 + 0.27 * Math.sin(worldTime * 40);
       hull.rotation.x = o.stun > 0 ? -0.29 : 0;
-      beam.visible = sector.visible = game.stage < 2 && !(o.stun > 0);
+      fan(o,hull.position.y);
       for (const { hip, joint, claw, s, footprint } of legs) {
         hip.rotation.x = stride * s * 0.31;
         joint.rotation.x = -s * stride * 0.22;

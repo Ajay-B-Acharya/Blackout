@@ -458,6 +458,21 @@ function runHunter(h, dt) {
     }
   } else follow(h, h.home, 0.073 * dt);
 }
+// Intersect a normalized scanner ray with the solid footprint of each facade.
+function sightRange(o, dx, dy, limit, walls = blocks) {
+  const ix = 1 / (dx || 1e-10), iy = 1 / (dy || 1e-10);
+  for (const b of walls) {
+    const u = b.x-o.x, v = b.y-o.y;
+    if (Math.abs(u)>limit+b.w || Math.abs(v)>limit+b.l) continue;
+    const x = u*ix, y = v*iy, rx = b.w*Math.abs(ix), ry = b.l*Math.abs(iy);
+    const near = Math.max(0,x-rx,y-ry);
+    if (near <= Math.min(x+rx,y+ry)) limit = Math.min(limit,near);
+  }
+  return limit;
+}
+function scannerClear(r,p,d) {
+  return d < 0.0001 || sightRange(r,(p.x-r.x)/d,(p.y-r.y)/d,d) >= d;
+}
 function patrol(r, dt) {
   if (r.stun > 0) {
     r.stun -= dt;
@@ -474,7 +489,7 @@ function patrol(r, dt) {
       !blind &&
       d < 1.38 &&
       Math.cos(Math.atan2(p.y - r.y, p.x - r.x) - r.angle) > 0.88 &&
-      clearWay(r, p);
+      scannerClear(r, p, d);
   const heard = !p.hidden && d < (ride ? 1.72 : p.running ? 0.82 : p.moving && !p.duck ? 0.23 : 0.106);
   const trail = stage < 5 && trails.findLast((a) => distance(r, a) < (stage >= 3 ? 1.55 : 1.18));
   const lure = nearest(

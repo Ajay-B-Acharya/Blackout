@@ -159,7 +159,7 @@ place(
 );
 const blocked = (a, r = 0.045) => {
   if (a.x < -0.16 || a.x > 10.16 || a.y < -0.16 || a.y > 10.16) return true;
-  return parcelsAt(a.x,a.y).some(b=>Math.abs(a.x-b.x)<b.w+r && Math.abs(a.y-b.y)<b.l+r);
+  return parcelsAt(a.x,a.y).some(b=>!b.fallen&&Math.abs(a.x-b.x)<b.w+r && Math.abs(a.y-b.y)<b.l+r);
 };
 function clearWay(a, b, r = 0.025) {
   const n = Math.ceil(distance(a, b) * 16);
@@ -271,6 +271,7 @@ function createGame(data) {
     step: 0,
   };
   resetDriver();
+  resetSiege();
   robots = roboStarts.map(([x, y], i) => ({
     x,
     y,
@@ -465,6 +466,7 @@ function runHunter(h, dt) {
 function sightRange(o, dx, dy, limit, walls = blocks) {
   const ix = 1 / (dx || 1e-10), iy = 1 / (dy || 1e-10);
   for (const b of walls) {
+    if(b.fallen&&!b.breaking)continue;
     const u = b.x-o.x, v = b.y-o.y;
     if (Math.abs(u)>limit+b.w || Math.abs(v)>limit+b.l) continue;
     const x = u*ix, y = v*iy, rx = b.w*Math.abs(ix), ry = b.l*Math.abs(iy);
@@ -479,6 +481,11 @@ function scannerClear(r,p,d) {
 function patrol(r, dt) {
   if (r.stun > 0) {
     r.stun -= dt;
+    return;
+  }
+  if(attack?.bot===r&&attack.age<1.26){
+    const aim=attack.target;
+    r.angle+=clamp(wrapAngle(Math.atan2(aim.y-r.y,aim.x-r.x)-r.angle),-dt*4,dt*4);
     return;
   }
   const g = game,
@@ -605,6 +612,7 @@ function tick(dt) {
     if (p.hp === 0) return;
     if (Math.floor((r.walk * 0.45) / Math.PI) !== step && distance(p, r) < 1.7) rumble++;
   }
+  siege(dt);
   if (rumble) sound('step');
   updateNavigation();
 }

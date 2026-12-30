@@ -40,12 +40,12 @@ function kitHUD(){
 }
 function roofHeight(b){return b.h*.223+.57}
 function wallAt(x,y,alt,r=.016){
- return parcelsAt(x,y).find(b=>Math.abs(x-b.x)<b.w+r && Math.abs(y-b.y)<b.l+r && alt<roofHeight(b)-.01);
+ return parcelsAt(x,y).find(b=>!b.fallen&&Math.abs(x-b.x)<b.w+r && Math.abs(y-b.y)<b.l+r && alt<roofHeight(b)-.01);
 }
 function hookTarget(){
  let best=null;
  for(const b of blocks){
-  if(b.x<0||b.x>10||b.y<0||b.y>10||b.h*.223<9)continue;
+  if(b.fallen||b.x<0||b.x>10||b.y<0||b.y>10||b.h*.223<9)continue;
   const x=clamp(player.x,b.x-b.w,b.x+b.w),y=clamp(player.y,b.y-b.l,b.y+b.l);
   const d=distance({x,y},player);
   if(d>.48 || d<.001 || sightRange(player,(x-player.x)/d,(y-player.y)/d,d)<d-.002)continue;

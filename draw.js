@@ -376,6 +376,7 @@ function buildings() {
       }
     }
     blockDetails(root, b, h, w, l, ruin);
+    b.shell=root;
     collectStatic(root, b);
     bake(root);
   }
@@ -657,7 +658,16 @@ function mech(i) {
     legs.push({ hip, joint, claw, s, footprint });
     for (const part of [claw, hip, joint]) bake(part, 'steel');
   }
+  for(const s of [-1,1]){
+    const pod=box(hull,iron,s*3.31,1.82,.25,1.32,1.15,2.94);
+    pod.rotation.x=.19;
+    for(const j of [-1,1]){
+      tube(hull,dark,s*3.31+j*.31,2.09,-1.25,.28,.34).rotation.x=PI*.5;
+      tube(hull,'!#ff4c29',s*3.31+j*.31,2.09,-1.46,.14,.12).rotation.x=PI*.5;
+    }
+  }
   bake(hull, 'steel');
+  const charge=glow(hull,0,2.1,-.7,'#ffa441',9,1);
   const sparks = glow(hull, 0, 0.9, 0, '#4cffff', 15, 1);
   const fan = scannerFan(root);
   return {
@@ -668,6 +678,8 @@ function mech(i) {
       const stride = Math.sin(o.walk * 0.596);
       hull.position.y = 8 + 0.23 * Math.abs(stride);
       hull.rotation.z = stride * 0.039;
+      charge.visible=attack?.bot===o&&attack.age<1.26;
+      if(charge.visible)charge.material.opacity=.55+attack.age*.67;
       sparks.visible = o.stun > 0;
       sparks.material.opacity = 0.73 + 0.27 * Math.sin(worldTime * 40);
       hull.rotation.x = o.stun > 0 ? -0.29 : 0;
@@ -975,7 +987,7 @@ function updateMarkers() {
   c.fillRect(-7, -447, 454, 454);
   traceAvenues(c,sc,[[.36,'#94c3bd'],[.285,'#466363']]);
   for (const b of blocks) {
-    c.fillStyle = b.venue?'#805638':'#101e28';
+    c.fillStyle = b.fallen?'#563837':b.venue?'#805638':'#101e28';
     c.fillRect((b.y - b.l) * sc, -(b.x + b.w) * sc, b.l * sc * 2, b.w * sc * 2);
   }
   function dot(o, col, r) {
@@ -1081,6 +1093,7 @@ function drawCity(dt) {
   });
   renderRooms();
   drawKit();
+  renderSiege();
   rain(dt);
   if (!arc) {
     const discharge = emitMaterial(false);

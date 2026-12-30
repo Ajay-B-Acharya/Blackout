@@ -57,7 +57,7 @@ const blocks3D = [],
 let batching = false;
 function collectStatic(root, b) {
   root.updateMatrixWorld(true);
-  const record = { center: root.position.clone(), bounds: new T.Box3(), near: [], medium: [], far: [] };
+  const record = { lot:b, center: root.position.clone(), bounds: new T.Box3(), near: [], medium: [], far: [] };
   const radius = b ? 19 : 4;
   record.bounds.min.set(root.position.x - radius, -1, root.position.z - radius);
   record.bounds.max.set(root.position.x + radius, b ? b.h * 0.223 + 18 : 10, root.position.z + radius);
@@ -134,6 +134,7 @@ function visibility() {
   const far = [108, 128, 145][quality],
     near = [32, 45, 53][quality];
   for (const b of blocks3D) {
+    if(b.lot?.fallen)continue;
     if (b.perimeter) {
       emit(b.medium);
       continue;

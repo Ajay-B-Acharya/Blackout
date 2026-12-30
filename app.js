@@ -506,6 +506,8 @@ function finish() {
   saveData = null;
   write(slot, null);
   sound('pick');
+  attack=null;
+  player.cloak=0;
   playShot('ending', gate, winReport);
 }
 function winReport() {
@@ -513,7 +515,10 @@ function winReport() {
     'win',
     '05 / 05 towers offline',
     'City escaped',
-    '<p>The last signal fades. For the first time in years, the city belongs to its people again.</p>' +
+    '<p>The last machine falls. Beyond the gate, a voice comes through your helmet. “Thank you for carrying me out.”</p>' +
+      info('Relay 06', 'Your suit  /  ONLINE') +
+      info('Evacuation',game.rescued+' escaped   ·   '+game.casualties+' lost')+
+      info('Buildings lost',String(game.ruins.length)) +
       info('Run time', Math.floor(game.time / 60) + 'm ' + Math.floor(game.time % 60) + 's') +
       info('Retries', game.deaths) +
       '<div class="actions">' +

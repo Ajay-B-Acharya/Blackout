@@ -1094,6 +1094,7 @@ function drawCity(dt) {
   renderRooms();
   drawKit();
   renderSiege();
+  finalSignal();
   rain(dt);
   if (!arc) {
     const discharge = emitMaterial(false);

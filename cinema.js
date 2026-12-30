@@ -15,14 +15,14 @@ function playShot(kind, subject, done) {
   const path = start
     ? curve([-3.16, 0.92, -17], [-2.32, 2.22, -8], [-1.79, 3.63, 0.53], [0.57, 2.194, 4.595])
     : end
-      ? curve([3, 1.15, -6], [0.3, 3, -10], [-3.55, 6.28, -15], [-1.8, 14, -22])
+      ? curve([2, 1.22, -6], [-1.4, 2.18, -11.6], [-2.75, 2.1, -7.6], [.11, 1.62, -1.45])
       : curve([-3.84, 1.3, 12], [-2, 5.95, 15], [1.94, 13.5, 17], [3.6, 18, 17]);
   const aim = start
     ? curve([-3, 8, -36], [-2.67, 7, -35], [-1.63, 4.2, -29], [0.57, 1.206, -4.4])
     : end
-      ? curve([0, 1.48, 0], [0, 2.2, 0], [0, 2.74, 0], [0, 5, 0])
+      ? curve([0, 1.8, 0], [0, 6.8, 1], [0, 4.1, .5], [0, 1.54, 0])
       : curve([0, 7, 0], [0, 12, 0], [0, 19, 0], [0, 22, 0]);
-  shot = { kind, path, aim, done, elapsed: 0, duration: start ? 4.1 : end ? 3.55 : 2.9, subject };
+  shot = { kind, path, aim, done, elapsed: 0, duration: start ? 4.1 : end ? 7.8 : 2.9, subject };
   state = 'movie';
   $('play').hidden = $('overlay').hidden = $('tools').hidden = true;
   $('film').hidden = false;
@@ -35,6 +35,7 @@ function playShot(kind, subject, done) {
 function skipShot() {
   if (!shot) return;
   const next = shot.done;
+  if(finale)finale.root.visible=false;
   shot = null;
   $('film').hidden = true;
   $('play').hidden = $('tools').hidden = false;
@@ -53,3 +54,52 @@ function frameShot() {
   hero.root.visible = true;
 }
 $('skip').onclick = skipShot;
+
+let finale;
+function finalSignal(){
+ if(shot?.kind!=='ending')return;
+ if(!finale){
+   const root=group(scene,gate.y*BLOCK,0,-gate.x*BLOCK);
+   const giant=mech(24);
+   root.add(giant.root);
+   const pulse=glow(root,0,1.723,-.32,'#ff2015',1.16,1);
+   const eye=box(root,'!#ff3014',0,1.723,-.292,.23,.045,.025);
+   const signal=new T.InstancedMesh(cube,emitMaterial(false),168);
+   signal.material.emissive.set('#ff4721');signal.frustumCulled=false;root.add(signal);
+   const beacon=at(root,new T.PointLight(0xff321c,0,17),0,5,0);
+   finale={root,giant,signal,beacon,eye,pulse,dummy:new T.Object3D()};
+ }
+ const {root,giant,signal,beacon,eye,pulse,dummy}=finale;
+ root.visible=true;
+ const t=shot.elapsed;
+ const drop=clamp((t-3.6)/1.66,0,1);
+ const wake=clamp((t-5.7)/.66,0,1);
+ const subtitle=t<1.8?'SOUTHWEST GATE  /  LINK CLOSED':t<4.2?'UNKNOWN UPLINK  /  01':t<5.9?'MACHINE NETWORK  /  OFFLINE':'SIXTH RELAY  /  YOUR SUIT';
+ if($('caption').textContent!==subtitle){
+   $('caption').textContent=subtitle;
+   sound(t<1.8?'ui':t<4.2?'lure':t<5.9?'down':'zap');
+ }
+ giant.step({x:0,y:0,angle:0,walk:Math.min(t,2.5)*3.45,stun:drop>.3?1:0});
+ giant.root.position.set(0,-6.85*drop*drop,8.3-1.44*Math.min(t,2.5));
+ giant.root.scale.setScalar(1.19);
+ giant.root.rotation.x=-drop*.41;
+ giant.root.visible=t<5.36;
+ hero.step({...gate,face:0,walk:0,alt:0},0);
+ hero.root.visible=true;
+ pool.position.set(360,2.05,-2.7);pool.intensity=17*(1-.8*wake);
+ beacon.position.set(0,8-6.4*wake,-.95);
+ beacon.intensity=35*Math.max(0,Math.sin((t-1.45)*.81))+wake*(6+Math.sin(t*10)*1.4);
+ pulse.visible=eye.visible=wake>0;
+ pulse.material.opacity=wake*(.86+.14*Math.sin(t*11));
+ signal.visible=t>1.8&&t<6;
+ if(signal.visible){
+   for(let i=0;i<signal.count;i++){
+     const f=clamp((t-1.82-(i%29)*.071)/2.06,0,1);
+     const angle=i*2.4+8*f,r=Math.sin(PI*f)*(2.35+(i%9)*.15);
+     dummy.position.set(r*Math.sin(angle),1.62+9.5*(1-f),.42+2.55*(1-f)+r*Math.cos(angle));
+     dummy.scale.setScalar(.072*Math.sin(f*PI));
+     dummy.rotation.set(angle,t*2,0);dummy.updateMatrix();signal.setMatrixAt(i,dummy.matrix);
+   }
+   signal.instanceMatrix.needsUpdate=true;
+ }
+}

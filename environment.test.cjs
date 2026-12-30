@@ -29,6 +29,19 @@ const assert = require('node:assert/strict');
     await page.waitForFunction(() => mix.master.gain.value > 0.99);
     await page.keyboard.press('Escape');
     await page.waitForFunction(() => mix.loops.engine.level.gain.value < 0.001);
+    await page.evaluate(() => {
+      const phases = [0, 40, 160, 280, 400, 480].map(t => cityClock(t, 0).phase);
+      if (phases.join() !== 'Day,Dusk,Night,Dawn,Day,Day') throw Error(phases);
+      if (cityClock(0, 2).darkness <= cityClock(0, 0).darkness) throw Error('Optics');
+      game.time = 160;
+      save();
+      launch(read(slot));
+    });
+    await page.waitForFunction(() => $('locate').textContent.includes('Night') && mix.loops.night.level.gain.value > 0.4);
+    assert.ok(await page.evaluate(() => powerLights.some(l => l.visible) && sun.intensity < 0.3));
+    await page.evaluate(() => { game.stage = 2; });
+    await page.waitForFunction(() => powerLights.every(l => !l.visible));
+    console.log('Day, dusk, night, dawn, checkpoint clock and power passed');
     assert.deepEqual(errors, []);
     console.log('Offline audio, vehicle, mute, sliders and pause passed');
   } finally {await browser.close();}

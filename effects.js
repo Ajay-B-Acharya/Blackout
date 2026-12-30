@@ -83,7 +83,7 @@ function prepareEffects(w, h) {
   post.base.setSize(w, h);
   post.fog.setSize(Math.ceil(w / 5), Math.ceil(h / 5));
 }
-function renderWorld(w, h, night) {
+function renderWorld(w, h, darkness) {
   if (quality === 0) {
     reflectionPass();
     renderer.render(scene, camera);
@@ -96,7 +96,7 @@ function renderWorld(w, h, night) {
   post.mist.material.uniforms.clock.value = settings.reduced ? 0 : worldTime * 0.19;
   if (quality === 2) drawPass(post.mist, post.fog);
   bloom(w, h);
-  post.compose.material.uniforms.vol.value = quality === 2 ? (night ? 0.115 : 0.57) : 0;
+  post.compose.material.uniforms.vol.value = quality === 2 ? 0.57 - 0.455 * darkness : 0;
   drawPass(post.compose, null);
 }
 
@@ -198,12 +198,12 @@ function weatherPool() {
       p.y = -5;
     }
   }
-  return function (dt) {
+  return function (dt, darkness) {
     mesh.visible = !settings.reduced && !player.inside;
     if (!mesh.visible) return;
     camera.getWorldDirection(dir);
     mesh.count = 0;
-    mat.uniforms.gain.value = game.stage < 2 ? 1 : 0.18;
+    mat.uniforms.gain.value = 1 - 0.82 * darkness;
     const wet = Math.max(0, Math.cos(worldTime * 0.091));
     const limit = [0.21, 0.59, 1][quality];
     for (let i = 0; i < count; i++) {

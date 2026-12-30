@@ -23,6 +23,10 @@ Camouflage leaves sprint trails and noise detectable. When a launcher lights up,
 
 ![Gliding between rooftops in Southbank](assets/glider.jpg)
 
+## City time
+
+Start at **16:00**. A full 24 hours takes eight minutes of play. Dusk, night and dawn change the light, shadows and street sounds. Street lamps switch on at dusk until Optics fails. From then on they stay dark and the view through your visor is dimmer. Pausing stops the clock and checkpoints remember the time.
+
 ## Sound
 
 Settings has separate **Ambience** and **Effects** levels. The speaker button mutes the whole mix. Audio starts on interaction. Listen for the direction of heavy machine steps and missile launches. Buildings muffle outside sound. The original rain, night, boots, engine and debris clips were generated with OpenAI Sound and encoded as MP3 in assets/audio-bank.js for offline playback.

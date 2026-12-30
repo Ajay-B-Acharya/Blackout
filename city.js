@@ -14,7 +14,7 @@ const towers = [
     x: 1,
     y: 2,
     gain: 'The machines are blind. They can still hear your steps and trace a sprint.',
-    cost: 'The streetlights have failed. Your suit lamp is all you have.',
+    cost: 'The streetlights have failed. Even daylight is dimmer now.',
   },
   {
     name: 'Cognition',

@@ -1136,7 +1136,7 @@ const towers = [
     x: 1,
     y: 2,
     gain: 'The machines are blind. They can still hear your steps and trace a sprint.',
-    cost: 'The streetlights have failed. Your suit lamp is all you have.',
+    cost: 'The streetlights have failed. Even daylight is dimmer now.',
   },
   {
     name: 'Cognition',
@@ -5930,6 +5930,54 @@ three/build/three.module.js:
 */
 </script>
     <script>'use strict';
+// Eight minutes of simulation time per day. Checkpoints already store game.time.
+function cityClock(seconds, stage) {
+  const hour = (16 + seconds / 20) % 24;
+  const angle = (hour - 6) * Math.PI / 12;
+  const height = Math.sin(angle);
+  const t = clamp((height + 0.27) / 0.58, 0, 1);
+  const day = t * t * (3 - 2 * t);
+  const dusk = 4 * day * (1 - day);
+  const minute = Math.floor(hour * 60);
+  const two = n => String(n).padStart(2, '0');
+  return {
+    hour, angle, height, day, dusk,
+    darkness: 1 - day * (stage >= 2 ? 0.48 : 1),
+    time: two(Math.floor(minute / 60)) + ':' + two(minute % 60),
+    phase: day < 0.05 ? 'Night' : day > 0.95 ? 'Day' : hour < 12 ? 'Dawn' : 'Dusk',
+  };
+}
+const atmosphere = {
+  fog: [0x0b1b31, 0x91bbcd, 0xd88d71],
+  sky: [0x263c5a, 0xffffff, 0xffaa79],
+  sun: [0x9fc6ff, 0xffe2ba, 0xff8750],
+  ambient: [0x93bcff, 0xc4e5ff, 0xffc6ae],
+};
+for (const key in atmosphere) atmosphere[key] = atmosphere[key].map(hex => new T.Color(hex));
+function lightCity(clock) {
+  const { darkness, dusk, height, angle } = clock;
+  function tint(target, [night, noon, horizon]) {
+    target.copy(noon).lerp(night, darkness).lerp(horizon, dusk * (game.stage >= 2 ? 0.32 : 0.86));
+  }
+  tint(scene.fog.color, atmosphere.fog);
+  tint(sky.material.color, atmosphere.sky);
+  tint(sun.color, atmosphere.sun);
+  tint(ambient.color, atmosphere.ambient);
+  scene.fog.density = 0.0159 + 0.0071 * darkness;
+  renderer.toneMappingExposure = 1.02 + 0.24 * darkness;
+  scene.environmentIntensity = 0.65 - 0.545 * darkness;
+  ambient.intensity = 0.52 + (scene.environment ? 0.62 : 1.06) * (1 - darkness);
+  sun.intensity = 0.26 + 1.57 * (1 - darkness);
+  pool.intensity = 7 + 32 * darkness;
+  for (const lamp of powerLights) lamp.visible = game.stage < 2 && darkness > 0.19;
+  // Sun and moon share one shadow map. Keep the projection above the horizon.
+  sunlight.set(Math.cos(angle), 0.38 + Math.abs(height), -0.46).normalize();
+  axisX.set(sunlight.z, 0, -sunlight.x).normalize();
+  axisY.crossVectors(sunlight, axisX);
+  sky.rotation.y = -Math.atan2(sunlight.x, -sunlight.z) - 0.735;
+}
+</script>
+    <script>'use strict';
 // Shared city coordinates for the pavement, radar and collision lots.
 const avenues = [
   [
@@ -8687,7 +8735,7 @@ function emitMaterial(vertexColors) {
   return m;
 }
 let spill;
-function luminous() {
+function luminous(darkness) {
   if (!spill) {
     spill = at(scene, new T.PointLight(0xff9859, 0, 12, 1.65));
     for (const m of landmarks) {
@@ -8754,7 +8802,7 @@ function luminous() {
       1.03,
       -ride.x * BLOCK - Math.cos(ride.angle) * 5,
     );
-    pool.intensity = game.stage >= 2 ? 49 : 17;
+    pool.intensity = 17 + 32 * darkness;
   }
 }
 // Directional sky rim and warm spill from a nearby beacon.
@@ -8780,8 +8828,8 @@ function rimMaterial(m) {
   };
   m.customProgramCacheKey = () => m.name + '-edge';
 }
-function rimSources(night) {
-  edgeSky.value = night ? 0.49 : 1;
+function rimSources(darkness) {
+  edgeSky.value = 1 - 0.51 * darkness;
   const source = nearest(player, robots);
   edgeLamp.value.set(source.y * BLOCK, 7.5, -source.x * BLOCK);
   edgePower.value = 1;
@@ -9000,7 +9048,7 @@ function prepareEffects(w, h) {
   post.base.setSize(w, h);
   post.fog.setSize(Math.ceil(w / 5), Math.ceil(h / 5));
 }
-function renderWorld(w, h, night) {
+function renderWorld(w, h, darkness) {
   if (quality === 0) {
     reflectionPass();
     renderer.render(scene, camera);
@@ -9013,7 +9061,7 @@ function renderWorld(w, h, night) {
   post.mist.material.uniforms.clock.value = settings.reduced ? 0 : worldTime * 0.19;
   if (quality === 2) drawPass(post.mist, post.fog);
   bloom(w, h);
-  post.compose.material.uniforms.vol.value = quality === 2 ? (night ? 0.115 : 0.57) : 0;
+  post.compose.material.uniforms.vol.value = quality === 2 ? 0.57 - 0.455 * darkness : 0;
   drawPass(post.compose, null);
 }
 
@@ -9115,12 +9163,12 @@ function weatherPool() {
       p.y = -5;
     }
   }
-  return function (dt) {
+  return function (dt, darkness) {
     mesh.visible = !settings.reduced && !player.inside;
     if (!mesh.visible) return;
     camera.getWorldDirection(dir);
     mesh.count = 0;
-    mat.uniforms.gain.value = game.stage < 2 ? 1 : 0.18;
+    mat.uniforms.gain.value = 1 - 0.82 * darkness;
     const wet = Math.max(0, Math.cos(worldTime * 0.091));
     const limit = [0.21, 0.59, 1][quality];
     for (let i = 0; i < count; i++) {
@@ -10106,18 +10154,9 @@ function drawCity(dt) {
   cameraRig(dt);
   if (shot) frameShot();
   visibility();
+  const clock = cityClock(game.time, game.stage);
+  lightCity(clock);
   updateShadows();
-  const night = game.stage >= 2;
-  renderer.toneMappingExposure = night ? 1.26 : 1.02;
-  scene.fog.color.set(night ? '#0b1b31' : '#91bbcd');
-  scene.fog.density = night ? 0.023 : 0.0159;
-  sky.material.color.set(night ? '#263c5a' : '#ffffff');
-  scene.environmentIntensity = night ? 0.105 : 0.65;
-  ambient.intensity = night ? 0.52 : scene.environment ? 1.14 : 1.58;
-  sun.intensity = night ? 0.26 : 1.83;
-  pool.intensity = night ? 39 : 7;
-
-  for (const l of powerLights) l.visible = !night;
   for (const m of pieces)
     m.visible = m.position.distanceToSquared(camera.position) < (m.userData.contact ? 1800 : 16500);
   for (const m of landmarks) {
@@ -10134,8 +10173,8 @@ function drawCity(dt) {
     landmarks.find((m) => m.o === shot.subject).litGroup.visible =
       stage < 0.32 || (stage > 0.38 && stage < 0.43);
   }
-  luminous();
-  rimSources(night);
+  luminous(clock.darkness);
+  rimSources(clock.darkness);
   hero.step(player, dt);
   for (const [models, actors, limit] of [
     [bots, robots, 3.7],
@@ -10174,7 +10213,7 @@ function drawCity(dt) {
   drawKit();
   renderSiege();
   finalSignal();
-  rain(dt);
+  rain(dt, clock.darkness);
   if (!arc) {
     const discharge = emitMaterial(false);
     discharge.emissive.set('#77fff7');
@@ -10193,7 +10232,7 @@ function drawCity(dt) {
     arc.quaternion.setFromUnitVectors(v3(0, 1, 0), b.sub(a).normalize());
   }
   renderer.info.reset();
-  renderWorld(w, h, night);
+  renderWorld(w, h, clock.darkness);
   updateMarkers();
 }
 </script>
@@ -10612,7 +10651,7 @@ function updateAudio() {
   const active = state === 'play' || !!shot;
   const driving = active && ride;
   const inside = active && (player.inside || player.hidden);
-  const night = active && game.stage >= 2 ? 1 : 0;
+  const night = active ? 1 - cityClock(game.time, game.stage).day : 0;
   fadeTo(mix.master.gain, settings.audio && !document.hidden ? 1 : 0, 0.012);
   fadeTo(mix.effects.gain, settings.effects / 100);
   fadeTo(mix.ambience.gain, settings.ambience / 100 * (active ? 1 : 0.24));
@@ -10620,7 +10659,7 @@ function updateAudio() {
   const {street, engine, night: insects} = mix.loops;
   const speed = driving ? Math.abs(ride.speed) : 0;
   const wind = active && player.gliding ? 0.43 : speed * 0.38;
-  if (street) fadeTo(street.level.gain, inside ? 0.19 : 0.53 - 0.24 * night + wind, 0.35);
+  if (street) fadeTo(street.level.gain, inside ? 0.19 : (0.35 + 0.18 * Math.max(0, Math.cos(worldTime * 0.091))) - 0.16 * night + wind, 0.35);
   if (insects) fadeTo(insects.level.gain, (inside ? 0.18 : 0.57) * night, 0.55);
   if (engine) {
     const gear = speed > 0.46 ? 2 : speed > 0.24 ? 1 : 0;
@@ -11241,7 +11280,8 @@ function hud() {
       Math.round(distance(objective, p) * BLOCK) +
       'm</small>',
   );
-  setText('locate', g.stage ? '' : 'M  /  Live map');
+  const clock = cityClock(g.time, g.stage);
+  setText('locate', clock.time + ' · ' + clock.phase + (g.stage ? '' : ' · M'));
   setText(
     'readout',
     'Armor ' +

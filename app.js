@@ -550,7 +550,8 @@ function hud() {
       Math.round(distance(objective, p) * BLOCK) +
       'm</small>',
   );
-  setText('locate', g.stage ? '' : 'M  /  Live map');
+  const clock = cityClock(g.time, g.stage);
+  setText('locate', clock.time + ' · ' + clock.phase + (g.stage ? '' : ' · M'));
   setText(
     'readout',
     'Armor ' +

@@ -89,6 +89,7 @@ const [tag = 'smoke', mode = 'Auto', file = 'index.html', count = '50', mobile =
     }
     await page.evaluate(() => {
       game.stage = 2;
+      game.time = 160;
     });
     const dark = await sample(Math.max(16, Math.floor(+count / 2)));
     assert.ok(

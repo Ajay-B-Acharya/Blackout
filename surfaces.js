@@ -285,7 +285,7 @@ function emitMaterial(vertexColors) {
   return m;
 }
 let spill;
-function luminous() {
+function luminous(darkness) {
   if (!spill) {
     spill = at(scene, new T.PointLight(0xff9859, 0, 12, 1.65));
     for (const m of landmarks) {
@@ -352,7 +352,7 @@ function luminous() {
       1.03,
       -ride.x * BLOCK - Math.cos(ride.angle) * 5,
     );
-    pool.intensity = game.stage >= 2 ? 49 : 17;
+    pool.intensity = 17 + 32 * darkness;
   }
 }
 // Directional sky rim and warm spill from a nearby beacon.
@@ -378,8 +378,8 @@ function rimMaterial(m) {
   };
   m.customProgramCacheKey = () => m.name + '-edge';
 }
-function rimSources(night) {
-  edgeSky.value = night ? 0.49 : 1;
+function rimSources(darkness) {
+  edgeSky.value = 1 - 0.51 * darkness;
   const source = nearest(player, robots);
   edgeLamp.value.set(source.y * BLOCK, 7.5, -source.x * BLOCK);
   edgePower.value = 1;

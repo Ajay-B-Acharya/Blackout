@@ -866,18 +866,9 @@ function drawCity(dt) {
   cameraRig(dt);
   if (shot) frameShot();
   visibility();
+  const clock = cityClock(game.time, game.stage);
+  lightCity(clock);
   updateShadows();
-  const night = game.stage >= 2;
-  renderer.toneMappingExposure = night ? 1.26 : 1.02;
-  scene.fog.color.set(night ? '#0b1b31' : '#91bbcd');
-  scene.fog.density = night ? 0.023 : 0.0159;
-  sky.material.color.set(night ? '#263c5a' : '#ffffff');
-  scene.environmentIntensity = night ? 0.105 : 0.65;
-  ambient.intensity = night ? 0.52 : scene.environment ? 1.14 : 1.58;
-  sun.intensity = night ? 0.26 : 1.83;
-  pool.intensity = night ? 39 : 7;
-
-  for (const l of powerLights) l.visible = !night;
   for (const m of pieces)
     m.visible = m.position.distanceToSquared(camera.position) < (m.userData.contact ? 1800 : 16500);
   for (const m of landmarks) {
@@ -894,8 +885,8 @@ function drawCity(dt) {
     landmarks.find((m) => m.o === shot.subject).litGroup.visible =
       stage < 0.32 || (stage > 0.38 && stage < 0.43);
   }
-  luminous();
-  rimSources(night);
+  luminous(clock.darkness);
+  rimSources(clock.darkness);
   hero.step(player, dt);
   for (const [models, actors, limit] of [
     [bots, robots, 3.7],
@@ -934,7 +925,7 @@ function drawCity(dt) {
   drawKit();
   renderSiege();
   finalSignal();
-  rain(dt);
+  rain(dt, clock.darkness);
   if (!arc) {
     const discharge = emitMaterial(false);
     discharge.emissive.set('#77fff7');
@@ -953,6 +944,6 @@ function drawCity(dt) {
     arc.quaternion.setFromUnitVectors(v3(0, 1, 0), b.sub(a).normalize());
   }
   renderer.info.reset();
-  renderWorld(w, h, night);
+  renderWorld(w, h, clock.darkness);
   updateMarkers();
 }

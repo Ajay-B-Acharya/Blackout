@@ -63,7 +63,7 @@ function updateAudio() {
   const active = state === 'play' || !!shot;
   const driving = active && ride;
   const inside = active && (player.inside || player.hidden);
-  const night = active && game.stage >= 2 ? 1 : 0;
+  const night = active ? 1 - cityClock(game.time, game.stage).day : 0;
   fadeTo(mix.master.gain, settings.audio && !document.hidden ? 1 : 0, 0.012);
   fadeTo(mix.effects.gain, settings.effects / 100);
   fadeTo(mix.ambience.gain, settings.ambience / 100 * (active ? 1 : 0.24));
@@ -71,7 +71,7 @@ function updateAudio() {
   const {street, engine, night: insects} = mix.loops;
   const speed = driving ? Math.abs(ride.speed) : 0;
   const wind = active && player.gliding ? 0.43 : speed * 0.38;
-  if (street) fadeTo(street.level.gain, inside ? 0.19 : 0.53 - 0.24 * night + wind, 0.35);
+  if (street) fadeTo(street.level.gain, inside ? 0.19 : (0.35 + 0.18 * Math.max(0, Math.cos(worldTime * 0.091))) - 0.16 * night + wind, 0.35);
   if (insects) fadeTo(insects.level.gain, (inside ? 0.18 : 0.57) * night, 0.55);
   if (engine) {
     const gear = speed > 0.46 ? 2 : speed > 0.24 ? 1 : 0;

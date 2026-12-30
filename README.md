@@ -2,6 +2,8 @@
 
 Open **BLACKOUT.html** in a WebGL 2 browser such as Chrome or Edge. The file includes the whole game and works offline. The original isometric game is in **BLACKOUT-Classic.html**.
 
+![The agent and the Southbank coupe in the game engine](assets/agent-and-coupe.jpg)
+
 ![On foot in Southbank with a patrol machine ahead](assets/gameplay-3d.jpg)
 
 ## Rooftops and rescue
@@ -62,7 +64,7 @@ Shelter actions and tower shutdowns save checkpoints in your current browser. Ke
 
 ## Source and tests
 
-Open index.html to use the source edition. The city and AI logic are in city.js, vehicles and movement in driving.js, 3D rendering in draw.js, and the interface, saves and audio in app.js. Districts and interiors are in districts.js, equipment in gear.js and missile attacks in siege.js. The renderer uses models.js for geometry, surfaces.js for materials and lighting, graphics.js for batching and quality, effects.js for weather and post-processing, and cinema.js for camera sequences. The runtime in assets/engine.js is built from Three.js via engine.mjs.
+Open index.html to use the source edition. The city and AI logic are in city.js, vehicles and movement in driving.js, 3D rendering in draw.js, and the interface, saves and audio in app.js. Districts and interiors are in districts.js, equipment in gear.js and missile attacks in siege.js. The renderer uses people.js for the agent, hunters and evacuees, vehicles.js for the coupes and wagons, models.js for city geometry, surfaces.js for materials and lighting, graphics.js for batching and quality, effects.js for weather and post-processing, and cinema.js for camera sequences. The runtime in assets/engine.js is built from Three.js via engine.mjs.
 
 With Chrome and Node.js installed, run `npm ci`, then `npm run build` to regenerate the standalone file. Run `npm test` for the source edition or `node campaign.test.cjs BLACKOUT.html` for the offline build. The automated campaign advances the simulation with a fixed random seed.
 
@@ -80,4 +82,4 @@ The graphics checks sample a daylight street and night driving. They log the GPU
 
 For static hosting, copy **BLACKOUT.html** to the site's root as **index.html**. It contains the game, renderer, fonts and licenses. Keep the same published address when upgrading so existing players can access browser saves.
 
-The new meshes, material maps, overcast environment and occlusion maps are generated locally. The original title image and its generation prompt are in assets. The fonts are Anton, Barlow Condensed and IBM Plex Mono. Font and Three.js licenses are included in assets and in the standalone HTML.
+The meshes, fabric and paint maps, overcast environment and occlusion maps are generated locally. The facial texture in assets/agent.jpg is an original AI-generated portrait of a fictional adult. The build embeds it as assets/agent-texture.js for local WebGL access and includes it in the standalone game. The original title image and its generation prompt are in assets. The fonts are Anton, Barlow Condensed and IBM Plex Mono. Font and Three.js licenses are included in assets and in the standalone HTML.

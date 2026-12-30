@@ -35,7 +35,7 @@ const portraitPhoto = new Image();
 const portraitTexture = new T.Texture(portraitPhoto);
 portraitTexture.colorSpace = T.SRGBColorSpace;
 portraitPhoto.onload = () => (portraitTexture.needsUpdate = true);
-portraitPhoto.src = 'assets/agent.jpg';
+portraitPhoto.src = agentTextureURL;
 function portrait(head, id, detail) {
   const skin = complexion[id % complexion.length];
   const faceMat = new T.MeshStandardMaterial({

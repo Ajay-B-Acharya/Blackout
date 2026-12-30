@@ -19,14 +19,17 @@ const licenses = fs
   .filter((name) => name.endsWith('-license.txt'))
   .map((name) => read('assets/' + name))
   .join('\n');
+// file:// pages cannot upload a sibling JPEG to WebGL on all browsers.
+const portrait = fs.readFileSync('assets/agent.jpg').toString('base64');
+fs.writeFileSync(
+  'assets/agent-texture.js',
+  "const agentTextureURL='data:image/jpeg;base64," + portrait + "';\n",
+);
 const html = read('index.html')
   .replace(/^[ \t]*<link rel="preload"[^>]+>/m, '')
   .replace(/<link rel="stylesheet"[^>]+>/, () => '<style>' + css + '</style>')
   .replace(/<script src="([^"]+)"><\/script>/g, (_, name) => '<script>' + read(name) + '</script>')
-  .replace(
-    'assets/agent.jpg',
-    () => 'data:image/jpeg;base64,' + fs.readFileSync('assets/agent.jpg').toString('base64'),
-  )
+
   .replace(
     '</body>',
     () => '<script type="text/plain" id="font-licenses">' + licenses + '</script></body>',

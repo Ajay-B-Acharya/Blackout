@@ -36,6 +36,13 @@ const [tag = 'smoke', mode = 'Auto', file = 'index.html', count = '50', mobile =
       .catch(() => {
         throw Error(errors.join('\n') || 'World failed to render');
       });
+    await page.evaluate(async () => {
+      await portraitPhoto.decode();
+      if (!portraitPhoto.naturalWidth || !portraitPhoto.src.startsWith('data:image/jpeg'))
+        throw Error('The offline face texture is missing');
+      if (fleet.length !== cars.length || !fleet.every((car) => car.tires.length === 4))
+        throw Error('Missing car geometry');
+    });
     const sample = async (n) =>
       page.evaluate(async (n) => {
         const next = () => new Promise((r) => requestAnimationFrame(r));

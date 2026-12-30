@@ -118,24 +118,6 @@ function mechDetails(hull, s, i) {
       bar(hull, black, pt(j / 9), pt((j + 1) / 9), 0.054);
     }
 }
-function carDetails(b, i, col) {
-  for (let s of [-1, 1]) {
-    for (let t of [-1, 1]) {
-      for (let k = 0; k < 8; k++) {
-        const pt = (a) => [s * 1.081, 0.425 + 0.526 * Math.sin(a), t * 1.51 + 0.538 * Math.cos(a)];
-        bar(b, '#141c24', pt((PI * k) / 8), pt((PI * (k + 1)) / 8), 0.084, 0.076);
-      }
-      box(b, '#ff9e4d', s * 1.056, 0.76, t * 2.18, 0.031, 0.091, 0.164);
-    }
-    box(b, '#465862', s * 1.08, 0.92, 0.51, 0.039, 0.051, 0.26);
-    tube(b, '#303c41', s * 0.734, 0.289, 2.24, 0.096, 0.37).rotation.x = PI / 2;
-    for (let k = 0; k < 3; k++)
-      box(b, '#19232a', s * (0.4 + 0.18 * k), 0.77, 2.427, 0.029, 0.139, 0.056);
-    if (i % 2) box(b, '#161f26', s * 0.68, 1.683, 0.27, 0.071, 0.092, 1.62);
-  }
-  for (let j = -4; j <= 4; j++) box(b, '#1a262e', j * 0.126, 0.414, 2.386, 0.073, 0.17, 0.096);
-  if (i % 2) fairing(b, col, 0, 1.78, 0.24, 1.22, 0.214, 1.21);
-}
 function blockDetails(root, b, h, w, l, ruin) {
   const r = seeded(316 * b.seed),
     c = '#4d5960',

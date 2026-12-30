@@ -128,11 +128,13 @@ function bakeStreetAO() {
     for (const b of blocks) {
       const x = (b.y - 5) * BLOCK,
         z = (5 - b.x) * BLOCK;
+      c.save();c.translate(x,z);c.rotate(-(b.yaw||0));
       for (let j = 15; j >= 0; j--) {
         c.fillStyle = 'rgba(0,0,0,' + (0.015 + (15 - j) * 0.005) + ')';
         const pad = 0.2 + j * j * 0.029;
-        c.fillRect(x - b.l * 36 - pad, z - b.w * 36 - pad, b.l * 72 + pad * 2, b.w * 72 + pad * 2);
+        c.fillRect(-b.l * 36 - pad, -b.w * 36 - pad, b.l * 72 + pad * 2, b.w * 72 + pad * 2);
       }
+      c.restore();
     }
     c.restore();
   });

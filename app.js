@@ -271,7 +271,7 @@ function modal(id, tag, title, body, closable = true, wide = false) {
     el.querySelector('.primary')?.focus({ preventScroll: true });
 }
 function closePanel() {
-  if (state==='kit'||state === 'pause' || state === 'shelter' || state === 'puzzle') resume();
+  if (state==='atlas'||state==='kit'||state === 'pause' || state === 'shelter' || state === 'puzzle') resume();
   else if (['guide', 'options', 'confirm'].includes(state)) from === 'pause' ? pause() : home();
 }
 function pause() {
@@ -562,7 +562,7 @@ function hud() {
       Math.round(distance(objective, p) * BLOCK) +
       'm</small>',
   );
-  setText('locate', g.stage ? '' : 'Live map');
+  setText('locate', g.stage ? '' : 'M  /  Live map');
   setText(
     'readout',
     'Armor ' +
@@ -634,6 +634,7 @@ function hud() {
 function action(a) {
   if (!a) return;
   if (a !== 'sound') sound('ui');
+  if(a==='atlas' && (state==='play'||state==='kit'))return streetMap();
   if(a==='kit' && state==='play')return fieldKit();
   if(a.startsWith('make-'))return craft(a.slice(5));
   if(a==='cloak'){resume();return camouflage()}
@@ -732,6 +733,7 @@ addEventListener('keydown', (e) => {
     if (!e.repeat && ['Escape', 'Enter', 'Space'].includes(k)) skipShot();
     return;
   }
+  if(state==='atlas'&&k==='KeyM'&&!e.repeat)return resume();
   if (k === 'Escape') {
     e.preventDefault();
     if (!e.repeat) state === 'play' ? pause() : closePanel();
@@ -762,6 +764,7 @@ addEventListener('keydown', (e) => {
             ?.catch(() => toast('Use drag to look around'));
         else toast('Use drag to look around');
       }
+      if(k==='KeyM')streetMap();
       if(k==='KeyK')fieldKit();
       if(k==='KeyV')camouflage();
       if(k==='KeyG')launchGlider();

@@ -16,7 +16,15 @@ const b=blocks.find(b=>b.x>0&&b.x<1&&b.y>0&&b.y<1);
 const r={x:b.x-b.w-.14,y:b.y};
 check(!scannerClear(r,{x:b.x+b.w+.13,y:b.y},2*b.w+.27),'scan through wall');
 check(scannerClear(r,{x:r.x+.1,y:r.y},.1),'street scan');
-for(const road of avenues) for(const point of road) check(!blocked(point,.07),'avenue blocked');
+streetMap();check(state==='atlas'&&$('atlas').width===900,'map');closePanel();
+const angled=blocks.filter(b=>Math.abs(b.yaw)>.2);
+check(angled.length>=4,'street rotation');
+for(const b of angled){
+ const src={x:b.x-(b.w+.04)*b.cos,y:b.y-(b.w+.04)*b.sin};
+ check(!insideLot(b,src.x,src.y,0)&&blocked(b),'angled lot');
+ check(Math.abs(sightRange(src,b.cos,b.sin,1,[b])-.04)<.001,'angled scan');
+}
+for(const road of avenues) for(const point of road) check(!blocked(point,.10),'avenue blocked');
 for(const o of [...safe,...items,...towers,...cars])check(!blocked(o,.035),'objective blocked');
 for(const d of venues){
  Object.assign(player,{x:d.x,y:d.y});interact();

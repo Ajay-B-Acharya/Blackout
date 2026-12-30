@@ -13,6 +13,27 @@ function avenueGap(b){
  for(const road of avenues)for(const p of road)gap=Math.min(gap,distance(p,b));
  return gap;
 }
+function faceAvenue(b){
+ let gap=Infinity;
+ for(const route of avenues)for(let i=1;i<route.length;i++){
+   const p=route[i],d=distance(b,p);
+   if(d>=gap)continue;
+   gap=d;
+   const angle=Math.atan2(p.y-route[i-1].y,p.x-route[i-1].x);
+   b.yaw=angle-Math.round(angle/(Math.PI/2))*Math.PI/2;
+   b.cos=Math.cos(b.yaw);b.sin=Math.sin(b.yaw);
+ }
+}
+function insideLot(b,x,y,pad){
+ const u=x-b.x,v=y-b.y;
+ if(!b.yaw)return Math.abs(u)<b.w+pad && Math.abs(v)<b.l+pad;
+ return Math.abs(u*b.cos+v*b.sin)<b.w+pad&&Math.abs(v*b.cos-u*b.sin)<b.l+pad;
+}
+function lotPoint(b,x,y,inset=0){
+ const c=b.cos??1,s=b.sin??0,u=x-b.x,v=y-b.y;
+ const i=clamp(u*c+v*s,-b.w+inset,b.w-inset),j=clamp(v*c-u*s,-b.l+inset,b.l-inset);
+ return {x:b.x+i*c-j*s,y:b.y+j*c+i*s};
+}
 function planDistricts(){
  const rng=seeded(392),old=blocks.splice(0);
  function placeLot(b){
@@ -29,6 +50,7 @@ function planDistricts(){
      const opts=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([u,v])=>({x:b.x+.185*u,y:b.y+.185*v})).sort((a,b)=>avenueGap(b)-avenueGap(a));
      if(avenueGap(opts[0])>.401 && b.seed%3){
        Object.assign(b,opts[0],{w:.134,l:.139,h:52+rng()*64});
+       faceAvenue(b);
        placeLot(b);
      }else greens.push(b);
      continue;
@@ -43,7 +65,7 @@ function planDistricts(){
      b.x+=(rng()-.5)*.075;b.y+=(rng()-.5)*.08;
      b.l=Math.min(.322,b.l+(rng()-.5)*.125);
      b.w=Math.min(.325,b.w+(rng()-.5)*.121);
-     if(gap<.7){b.l=Math.min(.205,b.l);b.w=Math.min(.205,b.w)}
+     if(gap<.7){b.l=Math.min(.193,b.l);b.w=Math.min(.193,b.w);faceAvenue(b)}
    }
    placeLot(b);
  }
@@ -181,5 +203,56 @@ function renderRooms(){
    pool.position.copy(hero.root.position);pool.position.y=3.18;
    pool.intensity=66;
 
+ }
+}
+
+function drawLot(c,b,scale){
+ c.save();c.translate(b.y*scale,-b.x*scale);c.rotate(-(b.yaw||0));
+ c.fillRect(-b.l*scale,-b.w*scale,b.l*scale*2,b.w*scale*2);
+ c.restore();
+}
+function streetMap(){
+ const live=game.stage===0;
+ modal('atlas',live?'Network  /  Live positions':'Offline  /  Printed street plan','District map',
+   '<canvas id="atlas" width="900" height="900"></canvas><p class="keyline">ORANGE · Towers &nbsp; TEAL · Interiors &nbsp; + · Shelters</p>'+
+   btn('resume','Return','back',true));
+ const c=$('atlas').getContext('2d');
+ c.fillStyle='#091821';c.fillRect(0,0,900,900);
+ c.translate(50,850);
+ c.fillStyle='#2e454f';c.fillRect(-16,-816,832,832);
+ for(const b of greens){c.fillStyle='#2c564d';drawLot(c,b,80)}
+ c.strokeStyle='#59727b';c.lineWidth=1.1;
+ for(let j=0;j<=10;j++){
+   c.beginPath();c.moveTo(0,-j*80);c.lineTo(800,-j*80);
+   c.moveTo(j*80,0);c.lineTo(j*80,-800);c.stroke();
+ }
+ traceAvenues(c,80,[[.36,'#799699'],[.31,'#516972'],[.012,'#c3cbaf',true]]);
+ for(const b of blocks){
+   if(b.x<0||b.x>10||b.y<0||b.y>10)continue;
+   c.fillStyle=b.venue?'#187669':b.h>190?'#09161f':'#162933';drawLot(c,b,80);
+ }
+ c.textAlign='center';c.textBaseline='middle';
+ function label(o,str,col,size){
+  c.font='bold '+size+'px Barlow, sans-serif';c.lineWidth=6;c.strokeStyle='#091920';
+  c.strokeText(str,o.y*80,-o.x*80);c.fillStyle=col;c.fillText(str,o.y*80,-o.x*80);
+ }
+ function pin(o,color,r){
+   c.beginPath();c.arc(o.y*80,-o.x*80,r,0,2*PI);
+   c.fillStyle=color;c.fill();c.lineWidth=3;c.strokeStyle='#051218';c.stroke();
+ }
+ for(const [j,d] of venues.entries()){
+  pin(d,'#76fbd5',9);
+  label(d.b,d.name,'#86f9df',19);
+ }
+ for(const s of safe)label(s,'+','#8ee7ff',32);
+ for(const [j,t] of towers.entries()){
+  pin(t,'#ff7b39',16);label(t,String(j+1),'#fff2da',21);
+ }
+ label(gate,'EXIT','#eade99',22);
+ for(const [j,p] of [[0,[.18,8.4]],[1,[.18,1.36]],[2,[9.77,1.43]],[3,[9.77,8.47]],[4,[5.66,5]]])
+   label({x:p[0],y:p[1]},districts[j].toUpperCase(),'#ccdae0',28);
+ if(live){
+    for(const r of robots)pin(r,'#ff4940',6);
+    pin(player,'#fff',11);pin(objective,'#ffe47c',7);
  }
 }

@@ -72,7 +72,7 @@ function collectStatic(root, b) {
     }
     const batch = batches.get(key);
     batch.count++;
-    const elevation = b && m.parent !== root && m.position.z > 5 && m.parent.position.lengthSq() === 0;
+    const elevation = b && !b.yaw && m.parent !== root && m.position.z > 5 && m.parent.position.lengthSq() === 0;
     const normal = elevation ? (Math.round(m.parent.rotation.y / (Math.PI / 2)) + 4) % 4 : -1;
     level.push({ batch, transform: m.matrixWorld, color: m.material.color, normal });
   }

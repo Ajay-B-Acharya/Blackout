@@ -7,7 +7,7 @@ function resetSiege(){
  for(const b of blocks){b.fallen=game.ruins.includes(b.seed);b.breaking=0}
 }
 function startSalvo(bot,block){
- const target=block?{x:clamp(bot.x,block.x-block.w,block.x+block.w),y:clamp(bot.y,block.y-block.l,block.y+block.l)}:{x:player.x,y:player.y};
+ const target=block?lotPoint(block,bot.x,bot.y):{x:player.x,y:player.y};
  attack={bot,block,target,origin:{x:bot.x,y:bot.y},age:0,height:block?Math.min(13,roofHeight(block)*.68):.25,impact:block?3.35:2.62};
  nextSalvo=game.time+(game.stage>=4?17:10);
  if(block)nextSiege=game.time+(game.stage>=4?44:26);
@@ -21,7 +21,7 @@ function chooseSiege(){
    if(b.fallen||b.venue||b.h*.223<10||b.x<0||b.y<0||b.x>10||b.y>10)continue;
    const d=distance(player,b);
    if(d>1.64 || distance(r,b)>1.45)continue;
-   const x=clamp(r.x,b.x-b.w,b.x+b.w),y=clamp(r.y,b.y-b.l,b.y+b.l);
+   const {x,y}=lotPoint(b,r.x,r.y);
    const l=Math.hypot(x-r.x,y-r.y);
    if(l<.16||sightRange(r,(x-r.x)/l,(y-r.y)/l,l)<l-.005)continue;
    const angle=Math.atan2(b.y-player.y,b.x-player.x);
@@ -47,7 +47,7 @@ function detonate(a){
     else {p.vz=0;p.hp=Math.max(1,p.hp-1)}
    }
  }
- const d=b?Math.hypot(Math.max(0,Math.abs(p.x-b.x)-b.w),Math.max(0,Math.abs(p.y-b.y)-b.l)):distance(p,a.target);
+ const d=b?distance(p,lotPoint(b,p.x,p.y)):distance(p,a.target);
  if(d>(b?.102:.137)||p.hidden||p.inside||p.immune>0||p.alt>5)return;
  if(ride&&ride.wear<3){ride.wear++;ride.impact=.64}
  else p.hp=Math.max(0,p.hp-1);
@@ -135,6 +135,7 @@ function renderSiege(){
      if(b.fallen&&!s)shell.visible=false;
      if(!b.debris&&b.fallen){
        const rubble=b.debris=position(group(scene),b),rnd=seeded(b.seed);
+       rubble.rotation.y=-(b.yaw||0);
        for(let j=0;j<52;j++){
          const piece=box(rubble,j%2?'#404549':'#635b50',(rnd()-.5)*b.l*72,.04,(rnd()-.5)*b.w*72,1+rnd()*2,.12+rnd()*.36,.45+rnd());
          piece.rotation.y=rnd()*PI;

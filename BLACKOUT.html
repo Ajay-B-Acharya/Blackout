@@ -1021,6 +1021,11 @@ kbd {
 @media (pointer:coarse),(max-width:700px){
  #kitButton{left:12px;top:94px;font-size:10px;padding:8px}
 }
+
+#play #radar{pointer-events:auto;cursor:pointer}
+#panel canvas#atlas{position:static;display:block;width:min(100%,52vh);height:auto;margin:auto;}
+#panel .workshop{display:grid;gap:7px}
+#panel .workshop p{margin:0 0 6px}
 </style>
   </head>
   <body>
@@ -1049,7 +1054,7 @@ kbd {
         <div id="readout" class="hud"></div>
         <button data-action="kit" id="kitButton"></button>
         <div id="pack" class="hud"></div>
-        <canvas id="radar" width="320" height="320"></canvas>
+        <canvas id="radar" data-action="atlas" title="District map (M)" width="320" height="320"></canvas>
         <div id="bearing"></div>
         <div id="locate"></div>
         <div id="reticle" hidden><b></b><span>X · EMP</span></div>
@@ -1231,7 +1236,7 @@ place(
 );
 const blocked = (a, r = 0.045) => {
   if (a.x < -0.16 || a.x > 10.16 || a.y < -0.16 || a.y > 10.16) return true;
-  return parcelsAt(a.x,a.y).some(b=>!b.fallen&&Math.abs(a.x-b.x)<b.w+r && Math.abs(a.y-b.y)<b.l+r);
+  return parcelsAt(a.x,a.y).some(b=>!b.fallen&&insideLot(b,a.x,a.y,r));
 };
 function clearWay(a, b, r = 0.025) {
   const n = Math.ceil(distance(a, b) * 16);
@@ -1540,8 +1545,11 @@ function sightRange(o, dx, dy, limit, walls = blocks) {
   for (const b of walls) {
     if(b.fallen&&!b.breaking)continue;
     const u = b.x-o.x, v = b.y-o.y;
-    if (Math.abs(u)>limit+b.w || Math.abs(v)>limit+b.l) continue;
-    const x = u*ix, y = v*iy, rx = b.w*Math.abs(ix), ry = b.l*Math.abs(iy);
+    if (Math.abs(u)>limit+.5 || Math.abs(v)>limit+.5) continue;
+    const ax=b.yaw?1/((dx*b.cos+dy*b.sin)||1e-10):ix;
+    const ay=b.yaw?1/((dy*b.cos-dx*b.sin)||1e-10):iy;
+    const x=(b.yaw?u*b.cos+v*b.sin:u)*ax,y=(b.yaw?v*b.cos-u*b.sin:v)*ay,
+          rx=b.w*Math.abs(ax),ry=b.l*Math.abs(ay);
     const near = Math.max(0,x-rx,y-ry);
     if (near <= Math.min(x+rx,y+ry)) limit = Math.min(limit,near);
   }
@@ -5902,6 +5910,27 @@ function avenueGap(b){
  for(const road of avenues)for(const p of road)gap=Math.min(gap,distance(p,b));
  return gap;
 }
+function faceAvenue(b){
+ let gap=Infinity;
+ for(const route of avenues)for(let i=1;i<route.length;i++){
+   const p=route[i],d=distance(b,p);
+   if(d>=gap)continue;
+   gap=d;
+   const angle=Math.atan2(p.y-route[i-1].y,p.x-route[i-1].x);
+   b.yaw=angle-Math.round(angle/(Math.PI/2))*Math.PI/2;
+   b.cos=Math.cos(b.yaw);b.sin=Math.sin(b.yaw);
+ }
+}
+function insideLot(b,x,y,pad){
+ const u=x-b.x,v=y-b.y;
+ if(!b.yaw)return Math.abs(u)<b.w+pad && Math.abs(v)<b.l+pad;
+ return Math.abs(u*b.cos+v*b.sin)<b.w+pad&&Math.abs(v*b.cos-u*b.sin)<b.l+pad;
+}
+function lotPoint(b,x,y,inset=0){
+ const c=b.cos??1,s=b.sin??0,u=x-b.x,v=y-b.y;
+ const i=clamp(u*c+v*s,-b.w+inset,b.w-inset),j=clamp(v*c-u*s,-b.l+inset,b.l-inset);
+ return {x:b.x+i*c-j*s,y:b.y+j*c+i*s};
+}
 function planDistricts(){
  const rng=seeded(392),old=blocks.splice(0);
  function placeLot(b){
@@ -5918,6 +5947,7 @@ function planDistricts(){
      const opts=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([u,v])=>({x:b.x+.185*u,y:b.y+.185*v})).sort((a,b)=>avenueGap(b)-avenueGap(a));
      if(avenueGap(opts[0])>.401 && b.seed%3){
        Object.assign(b,opts[0],{w:.134,l:.139,h:52+rng()*64});
+       faceAvenue(b);
        placeLot(b);
      }else greens.push(b);
      continue;
@@ -5932,7 +5962,7 @@ function planDistricts(){
      b.x+=(rng()-.5)*.075;b.y+=(rng()-.5)*.08;
      b.l=Math.min(.322,b.l+(rng()-.5)*.125);
      b.w=Math.min(.325,b.w+(rng()-.5)*.121);
-     if(gap<.7){b.l=Math.min(.205,b.l);b.w=Math.min(.205,b.w)}
+     if(gap<.7){b.l=Math.min(.193,b.l);b.w=Math.min(.193,b.w);faceAvenue(b)}
    }
    placeLot(b);
  }
@@ -6072,6 +6102,57 @@ function renderRooms(){
 
  }
 }
+
+function drawLot(c,b,scale){
+ c.save();c.translate(b.y*scale,-b.x*scale);c.rotate(-(b.yaw||0));
+ c.fillRect(-b.l*scale,-b.w*scale,b.l*scale*2,b.w*scale*2);
+ c.restore();
+}
+function streetMap(){
+ const live=game.stage===0;
+ modal('atlas',live?'Network  /  Live positions':'Offline  /  Printed street plan','District map',
+   '<canvas id="atlas" width="900" height="900"></canvas><p class="keyline">ORANGE · Towers &nbsp; TEAL · Interiors &nbsp; + · Shelters</p>'+
+   btn('resume','Return','back',true));
+ const c=$('atlas').getContext('2d');
+ c.fillStyle='#091821';c.fillRect(0,0,900,900);
+ c.translate(50,850);
+ c.fillStyle='#2e454f';c.fillRect(-16,-816,832,832);
+ for(const b of greens){c.fillStyle='#2c564d';drawLot(c,b,80)}
+ c.strokeStyle='#59727b';c.lineWidth=1.1;
+ for(let j=0;j<=10;j++){
+   c.beginPath();c.moveTo(0,-j*80);c.lineTo(800,-j*80);
+   c.moveTo(j*80,0);c.lineTo(j*80,-800);c.stroke();
+ }
+ traceAvenues(c,80,[[.36,'#799699'],[.31,'#516972'],[.012,'#c3cbaf',true]]);
+ for(const b of blocks){
+   if(b.x<0||b.x>10||b.y<0||b.y>10)continue;
+   c.fillStyle=b.venue?'#187669':b.h>190?'#09161f':'#162933';drawLot(c,b,80);
+ }
+ c.textAlign='center';c.textBaseline='middle';
+ function label(o,str,col,size){
+  c.font='bold '+size+'px Barlow, sans-serif';c.lineWidth=6;c.strokeStyle='#091920';
+  c.strokeText(str,o.y*80,-o.x*80);c.fillStyle=col;c.fillText(str,o.y*80,-o.x*80);
+ }
+ function pin(o,color,r){
+   c.beginPath();c.arc(o.y*80,-o.x*80,r,0,2*PI);
+   c.fillStyle=color;c.fill();c.lineWidth=3;c.strokeStyle='#051218';c.stroke();
+ }
+ for(const [j,d] of venues.entries()){
+  pin(d,'#76fbd5',9);
+  label(d.b,d.name,'#86f9df',19);
+ }
+ for(const s of safe)label(s,'+','#8ee7ff',32);
+ for(const [j,t] of towers.entries()){
+  pin(t,'#ff7b39',16);label(t,String(j+1),'#fff2da',21);
+ }
+ label(gate,'EXIT','#eade99',22);
+ for(const [j,p] of [[0,[.18,8.4]],[1,[.18,1.36]],[2,[9.77,1.43]],[3,[9.77,8.47]],[4,[5.66,5]]])
+   label({x:p[0],y:p[1]},districts[j].toUpperCase(),'#ccdae0',28);
+ if(live){
+    for(const r of robots)pin(r,'#ff4940',6);
+    pin(player,'#fff',11);pin(objective,'#ffe47c',7);
+ }
+}
 </script>
     <script>'use strict';
 const salvage = [
@@ -6097,7 +6178,8 @@ function fieldKit(){
  if(game.hook)html+=btn('rope',player.roof?'H   /   Rappel':'H   /   Grapple nearby roof','play');
  if(game.glider&&player.roof)html+=btn('glide','G   /   Launch glider','play',true);
  html+=btn('cloak','V   /   Camouflage   ·   '+cloakStatus(),'play');
- modal('kit','Workshop   /   '+game.scrap+' scrap','Field kit',html+'<div class="actions">'+btn('resume','Return','back')+'</div>');
+ html+=btn('atlas','M    /    District map','book');
+ modal('kit','Workshop   /   '+game.scrap+' scrap','Field kit','<div class="workshop">'+html+'</div><div class="actions">'+btn('resume','Return','back')+'</div>');
 }
 function craft(id){
  const recipe=recipes[id];
@@ -6115,19 +6197,19 @@ function kitHUD(){
 }
 function roofHeight(b){return b.h*.223+.57}
 function wallAt(x,y,alt,r=.016){
- return parcelsAt(x,y).find(b=>!b.fallen&&Math.abs(x-b.x)<b.w+r && Math.abs(y-b.y)<b.l+r && alt<roofHeight(b)-.01);
+ return parcelsAt(x,y).find(b=>!b.fallen&&insideLot(b,x,y,r) && alt<roofHeight(b)-.01);
 }
 function hookTarget(){
  let best=null;
  for(const b of blocks){
   if(b.fallen||b.x<0||b.x>10||b.y<0||b.y>10||b.h*.223<9)continue;
-  const x=clamp(player.x,b.x-b.w,b.x+b.w),y=clamp(player.y,b.y-b.l,b.y+b.l);
+  const {x,y}=lotPoint(b,player.x,player.y);
   const d=distance({x,y},player);
   if(d>.48 || d<.001 || sightRange(player,(x-player.x)/d,(y-player.y)/d,d)<d-.002)continue;
   const direction=Math.atan2(y-player.y,x-player.x);
   const score=d-.21*Math.cos(direction-heading);
   if(best&&score>=best.score)continue;
-  const edge={x:clamp(x,b.x-b.w+.052,b.x+b.w-.052),y:clamp(y,b.y-b.l+.052,b.y+b.l-.052)};
+  const edge=lotPoint(b,x,y,.052);
   best={b,edge,base:{x:player.x,y:player.y},score,direction};
  }
  return best;
@@ -6158,7 +6240,7 @@ function traverse(dt,x,y){
   const approach=Math.min(1,t*2.2),mantle=clamp((t-.84)/.16,0,1);
   for(const axis of ['x','y']){
     const b=a.b,dir=axis==='x'?Math.cos(a.direction):Math.sin(a.direction);
-    const hold=clamp(a.base[axis],b[axis]-(axis==='x'?b.w:b.l),b[axis]+(axis==='x'?b.w:b.l))-dir*.049;
+    const hold=lotPoint(b,a.base.x,a.base.y)[axis]-dir*.049;
     p[axis]=(a.base[axis]+(hold-a.base[axis])*approach)*(1-mantle)+a.edge[axis]*mantle;
   }
   p.alt=roofHeight(a.b)*Math.min(1,t/.84)+Math.sin(mantle*PI)*.62;
@@ -6174,8 +6256,7 @@ function traverse(dt,x,y){
  const b=p.roof;
  const k=.14*dt/Math.max(1,Math.hypot(x,y));
  const u=(-y*Math.cos(heading)-x*Math.sin(heading))*k,v=(-y*Math.sin(heading)+x*Math.cos(heading))*k;
- p.x=clamp(p.x+u,b.x-b.w+.025,b.x+b.w-.025);
- p.y=clamp(p.y+v,b.y-b.l+.025,b.y+b.l-.025);
+ Object.assign(p,lotPoint(b,p.x+u,p.y+v,.025));
  p.moving=!!(u||v);p.running=false;
  if(p.moving){p.walk+=k*90;p.face=Math.atan2(v,u)}
  return true;
@@ -6325,7 +6406,7 @@ function resetSiege(){
  for(const b of blocks){b.fallen=game.ruins.includes(b.seed);b.breaking=0}
 }
 function startSalvo(bot,block){
- const target=block?{x:clamp(bot.x,block.x-block.w,block.x+block.w),y:clamp(bot.y,block.y-block.l,block.y+block.l)}:{x:player.x,y:player.y};
+ const target=block?lotPoint(block,bot.x,bot.y):{x:player.x,y:player.y};
  attack={bot,block,target,origin:{x:bot.x,y:bot.y},age:0,height:block?Math.min(13,roofHeight(block)*.68):.25,impact:block?3.35:2.62};
  nextSalvo=game.time+(game.stage>=4?17:10);
  if(block)nextSiege=game.time+(game.stage>=4?44:26);
@@ -6339,7 +6420,7 @@ function chooseSiege(){
    if(b.fallen||b.venue||b.h*.223<10||b.x<0||b.y<0||b.x>10||b.y>10)continue;
    const d=distance(player,b);
    if(d>1.64 || distance(r,b)>1.45)continue;
-   const x=clamp(r.x,b.x-b.w,b.x+b.w),y=clamp(r.y,b.y-b.l,b.y+b.l);
+   const {x,y}=lotPoint(b,r.x,r.y);
    const l=Math.hypot(x-r.x,y-r.y);
    if(l<.16||sightRange(r,(x-r.x)/l,(y-r.y)/l,l)<l-.005)continue;
    const angle=Math.atan2(b.y-player.y,b.x-player.x);
@@ -6365,7 +6446,7 @@ function detonate(a){
     else {p.vz=0;p.hp=Math.max(1,p.hp-1)}
    }
  }
- const d=b?Math.hypot(Math.max(0,Math.abs(p.x-b.x)-b.w),Math.max(0,Math.abs(p.y-b.y)-b.l)):distance(p,a.target);
+ const d=b?distance(p,lotPoint(b,p.x,p.y)):distance(p,a.target);
  if(d>(b?.102:.137)||p.hidden||p.inside||p.immune>0||p.alt>5)return;
  if(ride&&ride.wear<3){ride.wear++;ride.impact=.64}
  else p.hp=Math.max(0,p.hp-1);
@@ -6453,6 +6534,7 @@ function renderSiege(){
      if(b.fallen&&!s)shell.visible=false;
      if(!b.debris&&b.fallen){
        const rubble=b.debris=position(group(scene),b),rnd=seeded(b.seed);
+       rubble.rotation.y=-(b.yaw||0);
        for(let j=0;j<52;j++){
          const piece=box(rubble,j%2?'#404549':'#635b50',(rnd()-.5)*b.l*72,.04,(rnd()-.5)*b.w*72,1+rnd()*2,.12+rnd()*.36,.45+rnd());
          piece.rotation.y=rnd()*PI;
@@ -6841,11 +6923,13 @@ function bakeStreetAO() {
     for (const b of blocks) {
       const x = (b.y - 5) * BLOCK,
         z = (5 - b.x) * BLOCK;
+      c.save();c.translate(x,z);c.rotate(-(b.yaw||0));
       for (let j = 15; j >= 0; j--) {
         c.fillStyle = 'rgba(0,0,0,' + (0.015 + (15 - j) * 0.005) + ')';
         const pad = 0.2 + j * j * 0.029;
-        c.fillRect(x - b.l * 36 - pad, z - b.w * 36 - pad, b.l * 72 + pad * 2, b.w * 72 + pad * 2);
+        c.fillRect(-b.l * 36 - pad, -b.w * 36 - pad, b.l * 72 + pad * 2, b.w * 72 + pad * 2);
       }
+      c.restore();
     }
     c.restore();
   });
@@ -7842,6 +7926,7 @@ function buildings() {
   const panel = signs.map((s, i) => makeSign(s, '#dbba84', 6, 'SECTOR   /   0' + (i + 1)));
   for (const b of blocks) {
     const root = position(group(scene), b);
+    root.rotation.y=-(b.yaw||0);
     pieces.push(root);
     const n = centers.indexOf(nearest(b, centers)),
       w = b.l * 72,
@@ -7956,7 +8041,7 @@ function streetFurniture() {
             PI / 2;
         glow(a, -2.86, 5.24, 0.5, '#ff4026', 1.56, 0.72);
       }
-      if (j < 10) {
+      if (j < 10 && avenueGap({x:i-.16,y:j+1.156})>=.19) {
         for (let k = 0; k < 2; k++)
           for (let s = 0; s < 12; s++)
             for (const u of [s / 12, (s + 1) / 12]) {
@@ -8535,7 +8620,7 @@ function updateMarkers() {
   traceAvenues(c,sc,[[.36,'#94c3bd'],[.285,'#466363']]);
   for (const b of blocks) {
     c.fillStyle = b.fallen?'#563837':b.venue?'#805638':'#101e28';
-    c.fillRect((b.y - b.l) * sc, -(b.x + b.w) * sc, b.l * sc * 2, b.w * sc * 2);
+    drawLot(c,b,sc);
   }
   function dot(o, col, r) {
     c.beginPath();
@@ -8739,7 +8824,7 @@ function collectStatic(root, b) {
     }
     const batch = batches.get(key);
     batch.count++;
-    const elevation = b && m.parent !== root && m.position.z > 5 && m.parent.position.lengthSq() === 0;
+    const elevation = b && !b.yaw && m.parent !== root && m.position.z > 5 && m.parent.position.lengthSq() === 0;
     const normal = elevation ? (Math.round(m.parent.rotation.y / (Math.PI / 2)) + 4) % 4 : -1;
     level.push({ batch, transform: m.matrixWorld, color: m.material.color, normal });
   }
@@ -9253,7 +9338,7 @@ function modal(id, tag, title, body, closable = true, wide = false) {
     el.querySelector('.primary')?.focus({ preventScroll: true });
 }
 function closePanel() {
-  if (state==='kit'||state === 'pause' || state === 'shelter' || state === 'puzzle') resume();
+  if (state==='atlas'||state==='kit'||state === 'pause' || state === 'shelter' || state === 'puzzle') resume();
   else if (['guide', 'options', 'confirm'].includes(state)) from === 'pause' ? pause() : home();
 }
 function pause() {
@@ -9544,7 +9629,7 @@ function hud() {
       Math.round(distance(objective, p) * BLOCK) +
       'm</small>',
   );
-  setText('locate', g.stage ? '' : 'Live map');
+  setText('locate', g.stage ? '' : 'M  /  Live map');
   setText(
     'readout',
     'Armor ' +
@@ -9616,6 +9701,7 @@ function hud() {
 function action(a) {
   if (!a) return;
   if (a !== 'sound') sound('ui');
+  if(a==='atlas' && (state==='play'||state==='kit'))return streetMap();
   if(a==='kit' && state==='play')return fieldKit();
   if(a.startsWith('make-'))return craft(a.slice(5));
   if(a==='cloak'){resume();return camouflage()}
@@ -9714,6 +9800,7 @@ addEventListener('keydown', (e) => {
     if (!e.repeat && ['Escape', 'Enter', 'Space'].includes(k)) skipShot();
     return;
   }
+  if(state==='atlas'&&k==='KeyM'&&!e.repeat)return resume();
   if (k === 'Escape') {
     e.preventDefault();
     if (!e.repeat) state === 'play' ? pause() : closePanel();
@@ -9744,6 +9831,7 @@ addEventListener('keydown', (e) => {
             ?.catch(() => toast('Use drag to look around'));
         else toast('Use drag to look around');
       }
+      if(k==='KeyM')streetMap();
       if(k==='KeyK')fieldKit();
       if(k==='KeyV')camouflage();
       if(k==='KeyG')launchGlider();

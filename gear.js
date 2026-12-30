@@ -22,7 +22,8 @@ function fieldKit(){
  if(game.hook)html+=btn('rope',player.roof?'H   /   Rappel':'H   /   Grapple nearby roof','play');
  if(game.glider&&player.roof)html+=btn('glide','G   /   Launch glider','play',true);
  html+=btn('cloak','V   /   Camouflage   ·   '+cloakStatus(),'play');
- modal('kit','Workshop   /   '+game.scrap+' scrap','Field kit',html+'<div class="actions">'+btn('resume','Return','back')+'</div>');
+ html+=btn('atlas','M    /    District map','book');
+ modal('kit','Workshop   /   '+game.scrap+' scrap','Field kit','<div class="workshop">'+html+'</div><div class="actions">'+btn('resume','Return','back')+'</div>');
 }
 function craft(id){
  const recipe=recipes[id];
@@ -40,19 +41,19 @@ function kitHUD(){
 }
 function roofHeight(b){return b.h*.223+.57}
 function wallAt(x,y,alt,r=.016){
- return parcelsAt(x,y).find(b=>!b.fallen&&Math.abs(x-b.x)<b.w+r && Math.abs(y-b.y)<b.l+r && alt<roofHeight(b)-.01);
+ return parcelsAt(x,y).find(b=>!b.fallen&&insideLot(b,x,y,r) && alt<roofHeight(b)-.01);
 }
 function hookTarget(){
  let best=null;
  for(const b of blocks){
   if(b.fallen||b.x<0||b.x>10||b.y<0||b.y>10||b.h*.223<9)continue;
-  const x=clamp(player.x,b.x-b.w,b.x+b.w),y=clamp(player.y,b.y-b.l,b.y+b.l);
+  const {x,y}=lotPoint(b,player.x,player.y);
   const d=distance({x,y},player);
   if(d>.48 || d<.001 || sightRange(player,(x-player.x)/d,(y-player.y)/d,d)<d-.002)continue;
   const direction=Math.atan2(y-player.y,x-player.x);
   const score=d-.21*Math.cos(direction-heading);
   if(best&&score>=best.score)continue;
-  const edge={x:clamp(x,b.x-b.w+.052,b.x+b.w-.052),y:clamp(y,b.y-b.l+.052,b.y+b.l-.052)};
+  const edge=lotPoint(b,x,y,.052);
   best={b,edge,base:{x:player.x,y:player.y},score,direction};
  }
  return best;
@@ -83,7 +84,7 @@ function traverse(dt,x,y){
   const approach=Math.min(1,t*2.2),mantle=clamp((t-.84)/.16,0,1);
   for(const axis of ['x','y']){
     const b=a.b,dir=axis==='x'?Math.cos(a.direction):Math.sin(a.direction);
-    const hold=clamp(a.base[axis],b[axis]-(axis==='x'?b.w:b.l),b[axis]+(axis==='x'?b.w:b.l))-dir*.049;
+    const hold=lotPoint(b,a.base.x,a.base.y)[axis]-dir*.049;
     p[axis]=(a.base[axis]+(hold-a.base[axis])*approach)*(1-mantle)+a.edge[axis]*mantle;
   }
   p.alt=roofHeight(a.b)*Math.min(1,t/.84)+Math.sin(mantle*PI)*.62;
@@ -99,8 +100,7 @@ function traverse(dt,x,y){
  const b=p.roof;
  const k=.14*dt/Math.max(1,Math.hypot(x,y));
  const u=(-y*Math.cos(heading)-x*Math.sin(heading))*k,v=(-y*Math.sin(heading)+x*Math.cos(heading))*k;
- p.x=clamp(p.x+u,b.x-b.w+.025,b.x+b.w-.025);
- p.y=clamp(p.y+v,b.y-b.l+.025,b.y+b.l-.025);
+ Object.assign(p,lotPoint(b,p.x+u,p.y+v,.025));
  p.moving=!!(u||v);p.running=false;
  if(p.moving){p.walk+=k*90;p.face=Math.atan2(v,u)}
  return true;

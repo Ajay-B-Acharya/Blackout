@@ -295,6 +295,7 @@ function buildings() {
   const panel = signs.map((s, i) => makeSign(s, '#dbba84', 6, 'SECTOR   /   0' + (i + 1)));
   for (const b of blocks) {
     const root = position(group(scene), b);
+    root.rotation.y=-(b.yaw||0);
     pieces.push(root);
     const n = centers.indexOf(nearest(b, centers)),
       w = b.l * 72,
@@ -409,7 +410,7 @@ function streetFurniture() {
             PI / 2;
         glow(a, -2.86, 5.24, 0.5, '#ff4026', 1.56, 0.72);
       }
-      if (j < 10) {
+      if (j < 10 && avenueGap({x:i-.16,y:j+1.156})>=.19) {
         for (let k = 0; k < 2; k++)
           for (let s = 0; s < 12; s++)
             for (const u of [s / 12, (s + 1) / 12]) {
@@ -988,7 +989,7 @@ function updateMarkers() {
   traceAvenues(c,sc,[[.36,'#94c3bd'],[.285,'#466363']]);
   for (const b of blocks) {
     c.fillStyle = b.fallen?'#563837':b.venue?'#805638':'#101e28';
-    c.fillRect((b.y - b.l) * sc, -(b.x + b.w) * sc, b.l * sc * 2, b.w * sc * 2);
+    drawLot(c,b,sc);
   }
   function dot(o, col, r) {
     c.beginPath();

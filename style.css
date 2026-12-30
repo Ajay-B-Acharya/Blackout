@@ -1010,3 +1010,8 @@ kbd {
 @media (pointer:coarse),(max-width:700px){
  #kitButton{left:12px;top:94px;font-size:10px;padding:8px}
 }
+
+#play #radar{pointer-events:auto;cursor:pointer}
+#panel canvas#atlas{position:static;display:block;width:min(100%,52vh);height:auto;margin:auto;}
+#panel .workshop{display:grid;gap:7px}
+#panel .workshop p{margin:0 0 6px}

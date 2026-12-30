@@ -159,7 +159,7 @@ place(
 );
 const blocked = (a, r = 0.045) => {
   if (a.x < -0.16 || a.x > 10.16 || a.y < -0.16 || a.y > 10.16) return true;
-  return parcelsAt(a.x,a.y).some(b=>!b.fallen&&Math.abs(a.x-b.x)<b.w+r && Math.abs(a.y-b.y)<b.l+r);
+  return parcelsAt(a.x,a.y).some(b=>!b.fallen&&insideLot(b,a.x,a.y,r));
 };
 function clearWay(a, b, r = 0.025) {
   const n = Math.ceil(distance(a, b) * 16);
@@ -468,8 +468,11 @@ function sightRange(o, dx, dy, limit, walls = blocks) {
   for (const b of walls) {
     if(b.fallen&&!b.breaking)continue;
     const u = b.x-o.x, v = b.y-o.y;
-    if (Math.abs(u)>limit+b.w || Math.abs(v)>limit+b.l) continue;
-    const x = u*ix, y = v*iy, rx = b.w*Math.abs(ix), ry = b.l*Math.abs(iy);
+    if (Math.abs(u)>limit+.5 || Math.abs(v)>limit+.5) continue;
+    const ax=b.yaw?1/((dx*b.cos+dy*b.sin)||1e-10):ix;
+    const ay=b.yaw?1/((dy*b.cos-dx*b.sin)||1e-10):iy;
+    const x=(b.yaw?u*b.cos+v*b.sin:u)*ax,y=(b.yaw?v*b.cos-u*b.sin:v)*ay,
+          rx=b.w*Math.abs(ax),ry=b.l*Math.abs(ay);
     const near = Math.max(0,x-rx,y-ry);
     if (near <= Math.min(x+rx,y+ry)) limit = Math.min(limit,near);
   }

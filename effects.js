@@ -199,7 +199,7 @@ function weatherPool() {
     }
   }
   return function (dt) {
-    mesh.visible = !settings.reduced;
+    mesh.visible = !settings.reduced && !player.inside;
     if (!mesh.visible) return;
     camera.getWorldDirection(dir);
     mesh.count = 0;

@@ -49,6 +49,7 @@ function closeCar() {
   return car && distance(player, car) < 0.164 && clearWay(player, car) ? car : null;
 }
 function solid(x, y, r, skip) {
+  if(player.inside)return roomWall(x,y,r);
   const pos = { x, y };
   if (blocked(pos, r)) return true;
   for (const car of cars) {
@@ -78,6 +79,7 @@ function dismount() {
   return false;
 }
 function vehicleKey() {
+  if(player.inside)return;
   if (player.hidden || player.alt > 0) return;
   if (ride) {
     if (Math.abs(ride.speed) > 0.14) {
@@ -267,6 +269,7 @@ function updateAudio() {
 // The emitter locks to a visible machine near the center of the view.
 let firing = null;
 function targetBot() {
+  if(player.inside)return null;
   let best = null,
     score = Infinity;
   for (const r of robots) {

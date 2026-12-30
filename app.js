@@ -608,6 +608,9 @@ function hud() {
             ? 'Recover ' + itemNames[nearby.kind]
             : 'Tune signal';
   }
+  const entrance=doorNearby();
+  if(entrance)message='Enter '+entrance.name;
+  if(p.inside)message='Exit '+p.inside.name;
   if (ride) message = '';
   if (ride && Math.abs(ride.speed) > 0.14) setText('prompt', nearby ? 'Brake and exit to interact' : '');
   else if (ride || (!message && !p.hidden && closeCar()))

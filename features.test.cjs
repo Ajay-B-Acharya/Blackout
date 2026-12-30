@@ -18,6 +18,13 @@ check(!scannerClear(r,{x:b.x+b.w+.13,y:b.y},2*b.w+.27),'scan through wall');
 check(scannerClear(r,{x:r.x+.1,y:r.y},.1),'street scan');
 for(const road of avenues) for(const point of road) check(!blocked(point,.07),'avenue blocked');
 for(const o of [...safe,...items,...towers,...cars])check(!blocked(o,.035),'objective blocked');
+for(const d of venues){
+ Object.assign(player,{x:d.x,y:d.y});interact();
+ check(player.inside===d,'door '+d.name);
+ const x=player.x;travel(.05,0,-1);
+ check(player.x>x && roomWall(d.x,d.y,.01),'interior movement');
+ drawCity(.01);interact();check(!player.inside&&!blocked(player,.014),'exit');
+}
 drawCity(.01);
 });
 await page.waitForTimeout(240);

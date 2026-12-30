@@ -331,6 +331,7 @@ function decoy() {
   toast('Decoy active  /  Move away');
 }
 function interact() {
+  if (useDoor()) return;
   if (ride) {
     toast('Press F to get out first');
     return;
@@ -420,6 +421,7 @@ function dropLoot(h) {
   }
 }
 function runHunter(h, dt) {
+  if(player.inside)return;
   if (h.id === 7 && game.stage < 3) return;
   if (ride) {
     follow(h, h.home, 0.1 * dt);
@@ -482,14 +484,14 @@ function patrol(r, dt) {
     p = player,
     d = distance(p, r);
   const blind =
-      stage >= 2 || (stage === 0 && distance(player, start) < 0.19 && game.taken.length === 0 && !ride),
+      p.inside || stage >= 2 || (stage === 0 && distance(player, start) < 0.19 && game.taken.length === 0 && !ride),
     canSee =
       !p.hidden &&
       !blind &&
       d < 1.38 &&
       Math.cos(Math.atan2(p.y - r.y, p.x - r.x) - r.angle) > 0.88 &&
       scannerClear(r, p, d);
-  const heard = !p.hidden && d < (ride ? 1.72 : p.running ? 0.82 : p.moving && !p.duck ? 0.23 : 0.106);
+  const heard = !p.inside && !p.hidden && d < (ride ? 1.72 : p.running ? 0.82 : p.moving && !p.duck ? 0.23 : 0.106);
   const trail = stage < 5 && trails.findLast((a) => distance(r, a) < (stage >= 3 ? 1.55 : 1.18));
   const lure = nearest(
     r,
@@ -547,7 +549,7 @@ function patrol(r, dt) {
   } else r.angle += dt;
   if (r.alert > 0 && !lure && d < 1.7) statusText = 'Machine pursuit';
   else if (canSee && !lure && !statusText) statusText = 'Scanning  ' + Math.round(r.lock * 100) + '%';
-  if (!p.hidden && p.immune <= 0 && d < (ride ? 0.174 : 0.122)) {
+  if (!p.inside && !p.hidden && p.immune <= 0 && d < (ride ? 0.174 : 0.122)) {
     if (ride && ride.wear < 3) {
       ride.wear++;
       ride.impact = 0.65;
@@ -577,7 +579,7 @@ function tick(dt) {
   const x = Number(keys.has('KeyD')) - Number(keys.has('KeyA')) + stick.x;
   const y = held('KeyS', 'ArrowDown') - held('KeyW', 'ArrowUp') + stick.y;
   travel(dt, x, y);
-  if (p.moving) {
+  if (p.moving && !p.inside) {
     if (p.running && (p.step -= dt) <= 0) {
       trails.push({ x: p.x, y: p.y, life: 3.3 });
       p.step = 0.075;

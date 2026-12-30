@@ -878,6 +878,7 @@ function initWorld() {
   cityLandmarks();
   batching = false;
   finalizeStatic();
+  buildRooms();
   towers.forEach((o, n) => landmark(o, n, 'tower'));
   safe.forEach((o, n) => landmark(o, n, 'safe'));
   landmark(gate, 0, 'gate');
@@ -905,13 +906,14 @@ function cameraRig(dt) {
   let scale = 1;
   for (let i = 1; i < 25; i++) {
     const k = i / 24;
-    if (blocked({ x: -(z + dz * k) / BLOCK, y: (x + dx * k) / BLOCK }, 0.011)) {
+    const cx=-(z+dz*k)/BLOCK,cy=(x+dx*k)/BLOCK;
+    if (player.inside ? roomWall(cx,cy,.014) : blocked({x:cx,y:cy},.011)) {
       scale = Math.max(0.07, (i - 1.5) / 24);
       break;
     }
   }
   const h = Math.max(0.32, height + Math.sin(tilt) * arm * scale);
-  camera.position.set(x + dx * scale, h, z + dz * scale);
+  camera.position.set(x + dx * scale, player.inside?Math.min(3.68,h):h, z + dz * scale);
   camera.rotation.order = 'YXZ';
   camera.rotation.y = -a;
   camera.rotation.x = -tilt + 0.081;
@@ -940,7 +942,7 @@ function updateMarkers() {
     projected.z < 1 && projected.z > 0 && Math.abs(projected.x) < 0.79 && Math.abs(projected.y) < 0.55;
   bearing.style.left = (visible ? 50 + projected.x * 50 : clamp(50 + relative * 35, 16, 84)) + '%';
   bearing.style.top = (visible ? 50 - projected.y * 50 : 32) + '%';
-  bearing.hidden = distance(objective, p) < (objective.name ? 0.142 : 0.064);
+  bearing.hidden = !!player.inside || distance(objective, p) < (objective.name ? 0.142 : 0.064);
   setText(
     'bearing',
     '<span>' +
@@ -969,8 +971,9 @@ function updateMarkers() {
   c.translate(-p.y * sc, p.x * sc);
   c.fillStyle = '#344854';
   c.fillRect(-7, -447, 454, 454);
+  traceAvenues(c,sc,[[.36,'#94c3bd'],[.285,'#466363']]);
   for (const b of blocks) {
-    c.fillStyle = '#101e28';
+    c.fillStyle = b.venue?'#805638':'#101e28';
     c.fillRect((b.y - b.l) * sc, -(b.x + b.w) * sc, b.l * sc * 2, b.w * sc * 2);
   }
   function dot(o, col, r) {
@@ -1074,6 +1077,7 @@ function drawCity(dt) {
     s.scale.setScalar(lure ? 4 + Math.sin(worldTime * 8) : 1.4);
     s.material.opacity = lure ? 0.9 : o.life * 0.36;
   });
+  renderRooms();
   rain(dt);
   if (!arc) {
     const discharge = emitMaterial(false);

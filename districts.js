@@ -111,3 +111,75 @@ function cityLandmarks(){
    }
  }
 }
+
+// Enter through the south entrance. Only the occupied interior is rendered.
+const venues = ['REPAIR BAY','ARCHIVES','MACHINE SHOP','SUBSTATION','BROADCAST'].map((name,i)=>{
+ const b=nearest(centers[i],blocks.filter(b=>b.x>.1&&b.x<10&&b.y>0&&b.y<10&&b.w>.2&&b.l>.2&&b.h>45));
+ b.venue=name;
+ return {x:b.x-b.w-.06,y:b.y,b,name};
+});
+function doorNearby(){
+ return !ride&&!player.hidden&&!player.alt&&venues.find(d=>distance(player,d)<.102 && player.x<d.b.x-d.b.w);
+}
+function roomWall(x,y,r){
+ const {b}=player.inside;
+ return Math.abs(x-b.x)>b.w-r-.017||Math.abs(y-b.y)>b.l-r-.054;
+}
+function useDoor(){
+ const d=player.inside||doorNearby();
+ if(!d)return false;
+ if(player.inside){
+   player.x=d.x;player.y=d.y;heading=PI;
+   player.inside=null;
+ }else{
+   player.inside=d;player.x=d.b.x-d.b.w+.139;player.y=d.y;heading=0;
+ }
+ player.face=heading;player.vz=player.alt=0;tilt=.15;
+ player.immune=1.2;clearKeys();sound('ui');updateNavigation();
+ return true;
+}
+function buildRooms(){
+ for(const [i,d] of venues.entries()){
+   const b=d.b,W=b.l*BLOCK,D=b.w*BLOCK;
+   const door=d.door=position(group(scene),{x:b.x-b.w-.027,y:b.y});
+   const trim=['#ffbc66','#83ebff','#fc8b60','#caaaef','#86fbd2'][i];
+   box(door,'#10191f',0,1.63,0,3.4,3.26,.4);
+   for(const s of [-1,1]){
+    box(door,'#52636c',s*.66,1.39,.21,1.22,2.78,.11);
+    box(door,'!'+trim,s*1.47,1.47,.25,.078,2.94,.12);
+   }
+   at(door,makeSign(d.name,trim,3.46,'PUBLIC ACCESS'),0,3.19,.32);
+   bake(door,'steel');
+   const room=d.room=position(group(scene),b);
+   box(room,'#647078',0,.021,0,W*2,.08,D*2);
+   box(room,'#313b44',0,4.06,0,W*2,.19,D*2);
+   for(const s of [-1,1]){
+    box(room,'#586773',0,2,s*(D-.11),2*W,4,.21);
+    box(room,'#435663',s*(W-.11),2,0,.21,4,2*D);
+    box(room,'!'+trim,s*2.5,3.89,0,.12,.06,D*1.8);
+    box(room,'#b68956',s*1.56,.07,0,.062,.01,D*1.9);
+    for(let z=-D+2;z<D-1;z+=2.4){
+      box(room,'#25343e',s*(W-.93),1.49,z,1.52,2.98,2.22);
+      for(let j=0;j<4;j++){
+        box(room,'#839091',s*(W-1.7),.3+j*.7,z,.065,.1,2.15);
+        box(room,j%2?'#854e3a':'#414e5c',s*(W-1.55),.63+j*.7,z,.3,.51,1.34);
+        box(room,'!'+trim,s*(W-1.76),.63+j*.7,z,.05,.06,.3);
+      }
+    }
+   }
+   at(room,makeSign(d.name,trim,6,'DISTRICT    /    0'+(i+1)),0,2.07,-D+.25);
+   at(room,makeSign('EXIT',trim,3),0,2.2,D-.25).rotation.y=PI;
+   bake(room,'steel');
+ }
+}
+function renderRooms(){
+ for(const d of venues){
+   d.door.visible=distance(player,d)<2 && !player.inside;
+   d.room.visible=player.inside===d;
+ }
+ if(player.inside){
+   pool.position.copy(hero.root.position);pool.position.y=3.18;
+   pool.intensity=66;
+
+ }
+}

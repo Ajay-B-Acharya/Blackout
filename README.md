@@ -12,7 +12,7 @@ Pick up the orange crates on foot. Two crates on the starting street give you en
 
 | Key | Action |
 | --- | --- |
-| M | Open the district map. Live positions disappear when Communications goes offline. |
+| M | Show your district, facing, nearest active shelter and objective distance. The white arrow marks you. The dashed line shows direction, not a street route. After Communication fails, open the map to check your position. Radar, machine and car tracking go offline. |
 | E | Enter a marked building or leave it from inside. Each interior holds four scrap. |
 | K | Open the field kit. Its buttons also work on touch screens. |
 | H | Use the hook (two scrap) within 17 m of an intact building. Press again on the roof to rappel. |

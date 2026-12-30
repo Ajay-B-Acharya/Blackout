@@ -322,15 +322,51 @@ function drawLot(c, b, scale) {
   c.fillRect(-b.l * scale, -b.w * scale, b.l * scale * 2, b.w * scale * 2);
   c.restore();
 }
+// The suit keeps its own bearing when the network stops reporting other actors.
+function playerPin(c, x, y, angle, size) {
+  c.save();
+  c.translate(x, y);
+  c.rotate(angle);
+  c.scale(size, size);
+  c.beginPath();
+  c.arc(0, 0, 23, 0, 2 * PI);
+  c.fillStyle = '#091c28';
+  c.fill();
+  c.lineWidth = 3;
+  c.strokeStyle = '#55ffdf';
+  c.stroke();
+  c.beginPath();
+  c.moveTo(0, -17);
+  c.lineTo(13, 13);
+  c.lineTo(0, 7);
+  c.lineTo(-13, 13);
+  c.closePath();
+  c.fillStyle = '#fff';
+  c.fill();
+  c.restore();
+}
 function streetMap() {
   const live = game.stage === 0;
+  const clock = cityClock(game.time, game.stage);
+  const district = districts[centers.indexOf(nearest(player, centers))];
+  const bearing = ['N','NE','E','SE','S','SW','W','NW'][(Math.round(heading / (PI / 4)) % 8 + 8) % 8];
+  const place = player.inside?.name || (ride ? 'Driving' : player.gliding ? 'Gliding' : player.roof ? 'Rooftop' : 'On foot');
+  const meters = o => Math.round(distance(o, player) * BLOCK) + ' m';
+  const shelter = nearest(player, safe.filter(s => online(s) && reserve(s)));
   modal(
     'atlas',
-    live ? 'Network  /  Live positions' : 'Offline  /  Printed street plan',
+    (live ? 'Live tracking' : 'Tracking offline') + ' / ' + clock.time + ' ' + clock.phase,
     'District map',
-    '<canvas id="atlas" width="900" height="900"></canvas><p class="keyline">ORANGE · Towers &nbsp; TEAL · Interiors &nbsp; + · Shelters</p>' +
-      btn('resume', 'Return', 'back', true),
+    '<div class="atlasLayout"><canvas id="atlas" aria-label="City map, north up" width="900" height="900"></canvas>' +
+    '<section class="atlasInfo"><div class="eyebrow">Current location</div><h3>' + district +
+    '</h3><div class="bearingText">' + place + ' · Facing ' + bearing + '</div>' +
+    info('Target', (objective.name || itemNames[objective.kind]) + ' · ' + meters(objective)) +
+    info('Shelter', shelter ? String(shelter.id + 1).padStart(2, '0') + ' · ' + meters(shelter) : 'None online') +
+    '<div class="legend"><span>▲ You</span><span>◎ Target</span><span>● Tower</span><span>+ Shelter</span><span>■ Interior</span>' +
+    (live ? '<span>● Machine</span><span>◆ Car</span>' : '<span>◌ No radar</span>') +
+    '</div>' + btn('resume', 'Return', 'back', true) + '</section></div>',
   );
+  $('panel').classList.add('atlasPanel');
   const c = $('atlas').getContext('2d');
   c.fillStyle = '#091821';
   c.fillRect(0, 0, 900, 900);
@@ -358,7 +394,7 @@ function streetMap() {
   ]);
   for (const b of blocks) {
     if (b.x < 0 || b.x > 10 || b.y < 0 || b.y > 10) continue;
-    c.fillStyle = b.venue ? '#187669' : b.h > 190 ? '#09161f' : '#162933';
+    c.fillStyle = b.fallen ? '#744339' : b.venue ? '#187669' : b.h > 190 ? '#09161f' : '#162933';
     drawLot(c, b, 80);
   }
   c.textAlign = 'center';
@@ -384,9 +420,12 @@ function streetMap() {
     pin(d, '#76fbd5', 9);
     label(d.b, d.name, '#86f9df', 19);
   }
-  for (const s of safe) label(s, '+', '#8ee7ff', 32);
+  for (const s of safe) {
+    const open = online(s) && reserve(s);
+    label(s, open ? '+' + (s.id + 1) : '×', open ? '#8ee7ff' : '#90989e', 28);
+  }
   for (const [j, t] of towers.entries()) {
-    pin(t, '#ff7b39', 16);
+    pin(t, j < game.stage ? '#566269' : '#ff7b39', 18);
     label(t, String(j + 1), '#fff2da', 21);
   }
   label(gate, 'EXIT', '#eade99', 22);
@@ -399,8 +438,23 @@ function streetMap() {
   ])
     label({ x: p[0], y: p[1] }, districts[j].toUpperCase(), '#ccdae0', 28);
   if (live) {
-    for (const r of robots) pin(r, '#ff4940', 6);
-    pin(player, '#fff', 11);
-    pin(objective, '#ffe47c', 7);
+    for (const car of cars) if (car !== ride && car.wear < 4) label(car, '◆', '#c4d7e4', 19);
+    for (const r of robots) pin(r, '#ff4940', 9);
   }
+  label({x: 10.31, y: 5}, '↑ N', '#fff', 26);
+  const x = player.y * 80, y = -player.x * 80;
+  const tx = objective.y * 80, ty = -objective.x * 80;
+  c.beginPath();
+  c.moveTo(x, y);
+  c.lineTo(tx, ty);
+  c.setLineDash([7, 6]);
+  c.lineWidth = 4;
+  c.strokeStyle = '#ffe47c';
+  c.stroke();
+  c.setLineDash([]);
+  c.beginPath();
+  c.arc(tx, ty, 26, 0, 2 * PI);
+  c.stroke();
+  if (objective.kind) pin(objective, '#ffe47c', 10);
+  playerPin(c, x, y, heading, 1.04);
 }

@@ -321,7 +321,7 @@ function manual(tab = 0) {
       ) +
       info(
         'Navigation',
-        'On the live map, red dots are machines and teal squares are shelters. The orange bearing leads to missing supplies, then the tower.',
+        'M shows your position, facing and target. The radar marks machines in red and shelters in teal. Your suit keeps your own position after Communication fails.',
       ),
     towers
       .map((t, i) =>
@@ -551,7 +551,7 @@ function hud() {
       'm</small>',
   );
   const clock = cityClock(g.time, g.stage);
-  setText('locate', clock.time + ' · ' + clock.phase + (g.stage ? '' : ' · M'));
+  setText('locate', clock.time + ' · ' + clock.phase + '<b>M / Map</b>');
   setText(
     'readout',
     'Armor ' +

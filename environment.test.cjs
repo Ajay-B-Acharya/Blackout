@@ -42,6 +42,20 @@ const assert = require('node:assert/strict');
     await page.evaluate(() => { game.stage = 2; });
     await page.waitForFunction(() => powerLights.every(l => !l.visible));
     console.log('Day, dusk, night, dawn, checkpoint clock and power passed');
+    await page.click('#locate');
+    assert.ok(await page.evaluate(() => state === 'atlas' && $('panel').textContent.includes('Southbank') &&
+      $('panel').textContent.includes('No radar') && $('radar').hidden));
+    await page.keyboard.press('m');
+    await page.evaluate(() => {
+      game.stage = 0;
+      Object.assign(player, centers[1]);
+      heading = Math.PI / 2;
+      updateNavigation();
+    });
+    await page.keyboard.press('m');
+    assert.ok(await page.evaluate(() => $('panel').textContent.includes('Glassworks') &&
+      $('panel').textContent.includes('Facing E') && $('panel').textContent.includes('Machine')));
+    console.log('Online and offline map positions passed');
     assert.deepEqual(errors, []);
     console.log('Offline audio, vehicle, mute, sliders and pause passed');
   } finally {await browser.close();}

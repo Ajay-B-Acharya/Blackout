@@ -817,10 +817,10 @@ function updateMarkers() {
   c.fillStyle = '#0b1821e0';
   c.fillRect(-160, -160, 320, 320);
   c.rotate(-a);
-  const sc = 44;
+  const sc = 61;
   c.translate(-p.y * sc, p.x * sc);
   c.fillStyle = '#344854';
-  c.fillRect(-7, -447, 454, 454);
+  c.fillRect(-0.16 * sc, -10.16 * sc, 10.32 * sc, 10.32 * sc);
   traceAvenues(c, sc, [
     [0.36, '#94c3bd'],
     [0.285, '#466363'],
@@ -836,18 +836,28 @@ function updateMarkers() {
     c.fill();
   }
   for (const r of robots) dot(r, '#ff5647', 5);
-  for (const s of safe) if (online(s)) dot(s, '#42ffcf', 5);
+  c.fillStyle = '#42ffcf';
+  for (const s of safe) if (online(s)) c.fillRect(s.y * sc - 5, -s.x * sc - 5, 10, 10);
   for (const car of cars) if (car !== ride && car.wear < 4) dot(car, '#b9cddd', 3);
   dot(towers[0], '#ff6d2e', 8);
-  dot(objective, '#ffca77', 6);
+  const edge = Math.min(125, sc * Math.hypot(dx, dy));
   c.restore();
-  c.fillStyle = '#fff';
+  const goalX = 160 + Math.sin(relative) * edge;
+  const goalY = 160 - Math.cos(relative) * edge;
+  c.strokeStyle = '#ffe47c';
+  c.lineWidth = 4;
   c.beginPath();
-  c.moveTo(160, 146);
-  c.lineTo(169, 171);
-  c.lineTo(160, 166);
-  c.lineTo(151, 171);
-  c.fill();
+  c.arc(goalX, goalY, 12, 0, 2 * PI);
+  c.stroke();
+  playerPin(c, 160, 160, 0, 0.87);
+  c.font = 'bold 23px Barlow, sans-serif';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.strokeStyle = '#07141c';
+  c.fillStyle = '#fff';
+  const northX = 160 - 140 * Math.sin(a), northY = 160 - 140 * Math.cos(a);
+  c.strokeText('N', northX, northY);
+  c.fillText('N', northX, northY);
   c.strokeStyle = '#a7bdc980';
   c.lineWidth = 3;
   c.beginPath();

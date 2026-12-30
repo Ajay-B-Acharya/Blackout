@@ -7,7 +7,7 @@ const towers = [
     x: 3,
     y: 7,
     gain: 'Patrols can no longer share your position.',
-    cost: 'Live navigation is offline. Follow the orange bearing to supplies and towers.',
+    cost: 'Radar is offline. M still shows your position and target, but machines and cars are no longer tracked.',
   },
   {
     name: 'Optics',

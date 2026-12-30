@@ -384,6 +384,7 @@ function streetFurniture() {
   const cable = [];
   for (let i = 0; i <= 10; i++)
     for (let j = 0; j <= 10; j++) {
+      if (avenueGap({x:i-.16,y:j+.156})<.19) continue;
       const a = group(scene, j * BLOCK + 5.64, 0, -i * BLOCK + 5.8);
       pieces.push(a);
       const pole = '#283842';
@@ -874,6 +875,7 @@ function initWorld() {
   batching = true;
   buildings();
   streetFurniture();
+  cityLandmarks();
   batching = false;
   finalizeStatic();
   towers.forEach((o, n) => landmark(o, n, 'tower'));

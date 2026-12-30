@@ -408,6 +408,7 @@ function puddles(road) {
   });
   t.wrapS = t.wrapT = T.RepeatWrapping;
   t.colorSpace = T.NoColorSpace;
+  water.routes={value:boulevardMap()};
   water.mask.value = t;
   water.reflected.value = t;
   asphalt.onBeforeCompile = (s) => {
@@ -416,8 +417,14 @@ function puddles(road) {
       'varying vec2 street;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nstreet=position.xy;');
     s.fragmentShader =
-      'varying vec2 street;uniform float phase,level;uniform sampler2D mask,reflected;uniform mat4 project;\n' +
+      'varying vec2 street;uniform float phase,level;uniform sampler2D mask,reflected,routes;uniform mat4 project;\n' +
       s.fragmentShader
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          vec4 roadPaint=texture2D(routes,street/432.+vec2(1./12.));
+          diffuseColor.rgb=mix(diffuseColor.rgb,roadPaint.rgb,roadPaint.a*.929);`
+        )
         .replace(
           '#include <roughnessmap_fragment>',
           `

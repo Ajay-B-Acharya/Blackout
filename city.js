@@ -159,8 +159,7 @@ place(
 );
 const blocked = (a, r = 0.045) => {
   if (a.x < -0.16 || a.x > 10.16 || a.y < -0.16 || a.y > 10.16) return true;
-  const b = blocks[(Math.floor(a.x) + 2) * 14 + Math.floor(a.y) + 2];
-  return !!b && Math.abs(a.x - b.x) < b.w + r && Math.abs(a.y - b.y) < b.l + r;
+  return parcelsAt(a.x,a.y).some(b=>Math.abs(a.x-b.x)<b.w+r && Math.abs(a.y-b.y)<b.l+r);
 };
 function clearWay(a, b, r = 0.025) {
   const n = Math.ceil(distance(a, b) * 16);

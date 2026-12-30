@@ -16,6 +16,8 @@ const b=blocks.find(b=>b.x>0&&b.x<1&&b.y>0&&b.y<1);
 const r={x:b.x-b.w-.14,y:b.y};
 check(!scannerClear(r,{x:b.x+b.w+.13,y:b.y},2*b.w+.27),'scan through wall');
 check(scannerClear(r,{x:r.x+.1,y:r.y},.1),'street scan');
+for(const road of avenues) for(const point of road) check(!blocked(point,.07),'avenue blocked');
+for(const o of [...safe,...items,...towers,...cars])check(!blocked(o,.035),'objective blocked');
 drawCity(.01);
 });
 await page.waitForTimeout(240);

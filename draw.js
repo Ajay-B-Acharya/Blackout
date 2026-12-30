@@ -553,6 +553,7 @@ function character(hostile = false) {
       for (const { arm, elbow, i } of arms) {
         arm.rotation.x = !hostile && firing && i > 0 ? 1.31 : -swing * i - 0.27;
         arm.rotation.z = i * (0.09 + (air ? 0.65 : 0));
+        if(p.gliding){arm.rotation.x=2.44;arm.rotation.z=i*.24;}
         if(p.line)arm.rotation.x=2.45+i*.46*Math.sin(worldTime*10);
         elbow.rotation.x = !hostile && firing && i > 0 ? 0.3 : run && striding ? 1.29 : 0.53;
       }
@@ -896,9 +897,9 @@ function cameraRig(dt) {
   const a = heading,
     u = Math.sin(a),
     v = Math.cos(a);
-  const arm = (ride ? 8.25 : 4.68) + camOffset,
+  const arm = (player.gliding?8.5:ride ? 8.25 : 4.68) + camOffset,
     shoulder = ride ? 0 : 0.57;
-  const height = (ride ? 1.77 : player.duck ? 1.025 : 1.31) + (player.alt || 0);
+  const height = (player.gliding?1.98:ride ? 1.77 : player.duck ? 1.025 : 1.31) + (player.alt || 0);
   const x = player.y * BLOCK,
     z = -player.x * BLOCK,
     co = Math.cos(tilt);

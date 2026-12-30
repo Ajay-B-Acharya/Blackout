@@ -13,13 +13,14 @@ function collectScrap(){
    toast('+'+s.amount+' scrap   /   K  Field kit');sound('pick');
  }
 }
-const recipes={hook:['Grapple hook',2]};
+const recipes={hook:['Grapple hook',2],glider:['Glider',3]};
 function fieldKit(){
  let html='<p>Walk over the orange salvage crates. Search marked buildings for larger caches. Tools are reusable.</p>';
  for(const [id,[name,cost]] of Object.entries(recipes)){
    html+=game[id]?info(name,'Equipped'):btn('make-'+id,'Build '+name+' · '+cost+' scrap','reload',game.scrap>=cost);
  }
  if(game.hook)html+=btn('rope',player.roof?'H   /   Rappel':'H   /   Grapple nearby roof','play');
+ if(game.glider&&player.roof)html+=btn('glide','G   /   Launch glider','play',true);
  modal('kit','Workshop   /   '+game.scrap+' scrap','Field kit',html+'<div class="actions">'+btn('resume','Return','back')+'</div>');
 }
 function craft(id){
@@ -32,7 +33,8 @@ function kitHUD(){
  const p=player;
  setText('kitButton','K  /  KIT &nbsp; '+game.scrap+' SCRAP');
  if(p.line)return p.line.down?'Descending':'Grappling';
- if(p.roof)return 'Roof   /   H rappel';
+ if(p.gliding)return 'Glider   /   '+Math.ceil(p.alt)+' m';
+ if(p.roof)return game.glider?'G glide   /   H rappel':'Roof   /   H rappel';
  return '';
 }
 function roofHeight(b){return b.h*.223+.57}
@@ -91,6 +93,7 @@ function traverse(dt,x,y){
   }
   return true;
  }
+ if(p.gliding){glide(p,dt,x,y);return true}
  if(!p.roof)return false;
  const b=p.roof;
  const k=.14*dt/Math.max(1,Math.hypot(x,y));
@@ -103,6 +106,7 @@ function traverse(dt,x,y){
 }
 let hookLine;
 function drawKit(){
+ showGlider();
  const p=player;
  if(!hookLine)hookLine=box(scene,'!#ffce7a',0,0,0,.037,1,.037);
  hookLine.visible=!!p.line;
@@ -123,5 +127,65 @@ function drawKit(){
     bake(m,'steel');glow(m,0,.58,0,'#ffa331',1.43,.72);
   }
   if(o.mesh)o.mesh.visible=near;
+ }
+}
+
+function launchGlider(){
+ const p=player;
+ if(!game.glider)return toast('Craft the glider in your field kit  /  K');
+ if(!p.roof||p.line)return toast('Launch from a rooftop');
+ p.roof=null;p.gliding={bank:0,time:0};p.alt+=.66;p.vz=3;p.duck=false;tilt=.31;
+ sound('lure');toast('Gliding   /   Steer with A and D or drag   /   W to dive');
+}
+function glide(p,dt,x,y){
+ const g=p.gliding;
+ g.time+=dt;g.bank+=(x-g.bank)*Math.min(1,dt*5);
+ heading+=g.bank*dt*1.98;p.face=heading;
+ const speed=.319-y*.086;
+ p.dx=Math.cos(heading)*speed;p.dy=Math.sin(heading)*speed;
+ const tx=p.x+dt*p.dx,ty=p.y+dt*p.dy;
+ if(tx<-.14||tx>10.14||ty<-.14||ty>10.14||wallAt(tx,ty,p.alt)){
+    heading+=PI*.65;
+ }else{
+   p.x=tx;p.y=ty;
+ }
+ p.vz=Math.max(-3.45+y*1.54,p.vz-6*dt);
+ const floor=wallAt(p.x,p.y,0,.017);
+ const base=floor?roofHeight(floor):0;
+ p.alt+=dt*p.vz;
+ // Stay aloft over a roof until clear of its edge. Never strand a glider inside a wall.
+ if(floor&&p.alt<base+.16){p.alt=base+.16;p.vz=0}
+ if(!floor&&p.alt<=0){
+   p.gliding=null;p.alt=p.vz=0;p.dx=p.dy=0;
+   p.immune=Math.max(.75,p.immune);tilt=.19;
+   toast('Landed');
+ }
+}
+let wing;
+function showGlider(){
+ if(!wing&&player.gliding){
+   wing=group(scene);
+   for(const side of [-1,1]){
+    const shell=new T.BufferGeometry();
+    shell.setAttribute('position',new T.Float32BufferAttribute([
+      0,0,-1.52,side*3.54,-.28,1.14,0,.16,.55,
+      0,.16,.55,side*3.54,-.28,1.14,side*1.24,.03,1.06
+    ],3));
+    shell.computeVertexNormals();
+    at(wing,new T.Mesh(shell,new T.MeshStandardMaterial({color:'#c85824',side:T.DoubleSide,roughness:.91})));
+    bar(wing,'#142230',[0,0,-1.52],[side*3.54,-.28,1.14],.094);
+    bar(wing,'#20333b',[0,.01,-1.5],[side*1.24,.08,1.06],.094);
+    bar(wing,'!#70eade',[side*3.54,-.28,1.14],[side*2.91,-.2,.66],.057);
+    bar(wing,'#24303a',[side*1.27,0,-.52],[side*.34,-1.07,0],.047);
+   }
+   bake(wing,'steel');
+ }
+ if(!wing)return;
+ const p=player;
+ wing.visible=!!p.gliding;
+ if(wing.visible){
+   position(wing,p,p.alt+2.61);
+   wing.rotation.set(-p.vz*.032,-heading,-p.gliding.bank*.47,'YXZ');
+   wing.scale.x=Math.min(1,.03+p.gliding.time*3.4);
  }
 }

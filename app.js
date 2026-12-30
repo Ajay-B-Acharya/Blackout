@@ -301,7 +301,7 @@ function manual(tab = 0) {
     '<p>A rogue AI controls the industrial machines. Cut the five tower links in sequence and escape through the southwest gate. Each shutdown takes a system away from both sides.</p>' +
       info(
         'Move',
-        'WASD moves. Drag to look or use ← → to turn. L toggles mouse look. Scroll to zoom. Walk over supplies. K opens your kit. Craft a hook from two scrap. Press H by a building to climb, then H to rappel.',
+        'WASD moves. Drag to look or use ← → to turn. L toggles mouse look. Scroll to zoom. Walk over supplies. K opens your kit. Craft a hook from two scrap. Press H by a building to climb, then H to rappel. Craft a glider for three scrap and press G on a roof.',
       ) +
       info(
         'Shift / C',
@@ -631,6 +631,7 @@ function action(a) {
   if (a !== 'sound') sound('ui');
   if(a==='kit' && state==='play')return fieldKit();
   if(a.startsWith('make-'))return craft(a.slice(5));
+  if(a==='glide'){resume();return launchGlider()}
   if(a==='rope'){resume();return grapple()}
   if (a.startsWith('tab')) return manual(+a[3]);
   if (a.startsWith('inc') || a.startsWith('dec')) return adjust(+a[3], a[0] === 'i' ? 1 : -1);
@@ -756,6 +757,7 @@ addEventListener('keydown', (e) => {
         else toast('Use drag to look around');
       }
       if(k==='KeyK')fieldKit();
+      if(k==='KeyG')launchGlider();
       if(k==='KeyH')grapple();
       if (k === 'KeyF') vehicleKey();
       if (k === 'Space') jump();
